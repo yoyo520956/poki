@@ -464,8 +464,15 @@ extension Computer {
                 do { _ = try await runner.input("/wda/apps/launch", ["bundleId": .string(bundle)], timeout: max(3, min(10, until - now() - 0.3))) }
                 catch let e as RunnerError where e.delivery == .notSent { throw Self.launchRefused(bundle, e) }
             } else {
-                do { _ = try await runner.input("/wda/apps/activate", ["bundleId": .string(bundle)], timeout: max(3, min(10, until - now() - 0.3))) }
-                catch let e as RunnerError where e.delivery == .notSent { throw Self.launchRefused(bundle, e) }
+                // Activating an app that is already in front does nothing and costs a second or more
+                // on the phone: the app in front is known from the last read, so a launch that has
+                // nothing to bring forward is answered at once.
+                if await isInFront(bundle) {
+                    note = "; already in front, nothing was sent"
+                } else {
+                    do { _ = try await runner.input("/wda/apps/activate", ["bundleId": .string(bundle)], timeout: max(3, min(10, until - now() - 0.3))) }
+                    catch let e as RunnerError where e.delivery == .notSent { throw Self.launchRefused(bundle, e) }
+                }
             }
             skillStepApp = nil
             return ("launch", "launch \(bundle)\(fresh ? " (fresh)" : "")\(note)")

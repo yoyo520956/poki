@@ -1298,6 +1298,29 @@ final class LookDoTests: XCTestCase {
         XCTAssertEqual(result.jpeg, Data("jpeg:\(settledPicture.count)".utf8), result.text)
     }
 
+    /// Opening the app that is already in front is answered at once: no activate is sent, so the
+    /// launch that has nothing to bring forward costs nothing.
+    func testLaunchOfTheAppInFrontSendsNoActivate() async {
+        let (core, wda, _) = makeCore()
+        wda.set("GET /wda/activeAppInfo") { _ in
+            (200, ["value": ["bundleId": "com.apple.Preferences", "name": "Settings"]])
+        }
+        wda.set("GET /source") { _ in
+            (200, ["value": ["type": "XCUIElementTypeApplication", "label": "Settings", "rect": ["x": 0, "y": 0, "width": 390, "height": 844], "children": [
+                ["type": "XCUIElementTypeButton", "label": "General", "rect": ["x": 16, "y": 100, "width": 358, "height": 44], "children": []],
+            ]]])
+        }
+        wda.set("GET /screenshot") { _ in (200, ["value": .string(Data().base64EncodedString())]) }
+
+        _ = await core.call("look", ["full": true], local: true)
+        let result = await core.call("do", ["actions": [["launch": "com.apple.Preferences"]], "full": true], local: true)
+
+        XCTAssertFalse(result.isError, result.text)
+        XCTAssertTrue(wda.bodies("POST /wda/apps/activate").isEmpty,
+                      "An app already in front is not activated again")
+        XCTAssertTrue(result.text.contains("already in front"), result.text)
+    }
+
     func testLaunchSlowFirstSourceStillReadsForegroundAndSettles() async {
         let (core, wda, _) = makeCore()
         let settledPicture = PictureSketchTests.png { $0.fill(CGRect(x: 20, y: 80, width: 360, height: 240)) }
