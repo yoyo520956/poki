@@ -58,6 +58,11 @@ struct CustomProvider: Codable, Hashable, Identifiable, Sendable {
     /// Models added by hand beside `model`, for a service that lists none (nil in what was saved
     /// before there could be more than one).
     var added: [String]?
+    /// Keys beside the first, in the order Poki tries them. The keys themselves are in the keychain;
+    /// only their identity and order are here, so they survive a change of iPhone.
+    var keySlots: [KeySlot] = []
+    /// How the keys take turns, and what happens when the service turns every key down.
+    var routing = ProviderRouting()
 
     /// The address used first.
     var primary: CustomEndpoint? { endpoints.first { !$0.normalized.isEmpty } }
@@ -77,6 +82,31 @@ struct CustomProvider: Codable, Hashable, Identifiable, Sendable {
         if !trimmed.isEmpty { return trimmed }
         if let host = primary.flatMap({ URLComponents(string: $0.normalized)?.host }), !host.isEmpty { return host }
         return AppLocalization.text(LocalizedStringResource("Custom Endpoint"))
+    }
+
+    /// Every key this service can send with, in the order Poki tries them: its first, then its slots.
+    var keyPicks: [KeyPick] { CustomProviders.keyPicks(self) }
+}
+
+/// A provider saved before keys could take turns has no slots and no routing: they read as the
+/// defaults, so the owner's saved service works exactly as it did. In an extension, so the memberwise
+/// initializer the app and its tests build providers with stays available.
+private enum ProviderCodingKeys: String, CodingKey {
+    case id, name, endpoints, model, reasoning, liveVoice, added, keySlots, routing
+}
+
+extension CustomProvider {
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: ProviderCodingKeys.self)
+        id = try container.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        name = try container.decodeIfPresent(String.self, forKey: .name) ?? ""
+        endpoints = try container.decodeIfPresent([CustomEndpoint].self, forKey: .endpoints) ?? []
+        model = try container.decodeIfPresent(String.self, forKey: .model) ?? ""
+        reasoning = try container.decodeIfPresent(Bool.self, forKey: .reasoning)
+        liveVoice = try container.decodeIfPresent(Bool.self, forKey: .liveVoice) ?? false
+        added = try container.decodeIfPresent([String].self, forKey: .added)
+        keySlots = try container.decodeIfPresent([KeySlot].self, forKey: .keySlots) ?? []
+        routing = try container.decodeIfPresent(ProviderRouting.self, forKey: .routing) ?? ProviderRouting()
     }
 }
 
@@ -211,6 +241,45 @@ enum CustomProviders {
         let changed = Self.key(id, storage: storage) != trimmed
         try Keychain.write(Data(trimmed.utf8), account: keyAccount(id), storage: storage)
         if changed { ModelCatalog.invalidateCustom(id, storage: storage) }
+        ModelKeys.saved += 1
+    }
+
+    /// The keychain account of one of a provider's keys: its first, or one of its slots.
+    static func slotAccount(_ id: UUID, _ slot: UUID?) -> String {
+        slot.map { keyAccount(id) + ".slot.\($0.uuidString)" } ?? keyAccount(id)
+    }
+
+    /// Every key a provider can send with, in the order Poki tries them: its first, then the slots
+    /// that are on and have a key. A slot with no key in the keychain is skipped: the owner is
+    /// still filling it in.
+    static func keyPicks(_ provider: CustomProvider, storage: PokiStorage = .live) -> [KeyPick] {
+        var picks: [KeyPick] = []
+        if let first = key(provider.id, storage: storage) {
+            picks.append(KeyPick(slot: nil, label: AppLocalization.text(LocalizedStringResource("Key 1")), key: first))
+        }
+        for (index, slot) in provider.keySlots.enumerated() where slot.enabled {
+            guard let value = key(provider.id, slot: slot.id, storage: storage) else { continue }
+            picks.append(KeyPick(slot: slot.id, label: slot.displayName(index + 1), key: value))
+        }
+        return picks
+    }
+
+    /// One of a provider's keys from the keychain: its first, or one of its slots.
+    static func key(_ id: UUID, slot: UUID?, storage: PokiStorage = .live) -> String? {
+        guard let data = try? Keychain.read(slotAccount(id, slot), storage: storage),
+              let key = String(data: data, encoding: .utf8), !key.isEmpty else { return nil }
+        return key
+    }
+
+    static func saveKey(_ key: String, slot: UUID?, for id: UUID, storage: PokiStorage = .live) throws {
+        let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        try Keychain.write(Data(trimmed.utf8), account: slotAccount(id, slot), storage: storage)
+        ModelCatalog.invalidateCustom(id, storage: storage)
+        ModelKeys.saved += 1
+    }
+
+    static func removeKey(slot: UUID?, for id: UUID, storage: PokiStorage = .live) {
+        Keychain.delete(slotAccount(id, slot), storage: storage)
         ModelKeys.saved += 1
     }
 

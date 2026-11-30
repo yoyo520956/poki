@@ -212,6 +212,12 @@ struct CustomProviderEditor: View {
 
                 if failed { Text("The keychain did not take the key. Try again.").foregroundStyle(Color(.systemRed)) }
 
+                KeyPoolSection(draft: $draft)
+
+                RoutingSection(draft: $draft)
+
+                FallbackModelSection(draft: $draft)
+
                 Section {
                     Button(action: { test(closeIfPassed: false) }) {
                         HStack {
