@@ -1,0 +1,14 @@
+name: runner-probe
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15, xcode-27]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 6
+    steps:
+      - name: report
+        run: echo "ACQUIRED_RUNNER=${{ matrix.os }}"; uname -a; sw_vers 2>/dev/null || true
