@@ -248,7 +248,7 @@ final class CustomEndpointClient: ProviderHTTPClient, @unchecked Sendable {
         var waitedBefore = 0.0
         let providerReady: () -> Bool = {
             guard let providerID else { return false }
-            return picks.contains { director.restingSeconds(providerID, $0.slot, routing: routing) <= 0 }
+            return picks.contains { self.director.restingSeconds(providerID, $0.slot, routing: routing) <= 0 }
         }
         if paced, let providerID, routing.queueWhenCooling {
             // Every key rests: wait for the first to come back instead of failing the request.
