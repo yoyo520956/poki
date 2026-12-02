@@ -168,6 +168,7 @@ runs:
           xcodebuild build \
             -project "native/ios-app/$project.xcodeproj" -scheme Poki -configuration Release \
             -destination generic/platform=iOS -derivedDataPath "build/app-$edition" \
+            OTHER_SWIFT_FLAGS="-Xfrontend -typecheck-timeout=600" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO ARCHS=arm64 \
             MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD" \
             POKI_SIRI_TOOLS_FLAG="$POKI_SIRI_TOOLS_FLAG" \
