@@ -159,26 +159,25 @@ struct ChatView: View {
             ? .leading : []
         ZStack {
             // The empty home page mounts no transcript (main #679): its scroll view and tracking cost
-            // time on every launch and keystroke for nothing on screen. AnyView keeps the type
-            // checker from expanding these calls in place, where it gives up in time.
+            // time on every launch and keystroke for nothing on screen.
             if !home {
-                AnyView(ChatTranscript(entries: shown, jump: searchJump,
-                                       onSearchJumpApplied: onSearchJumpApplied, typing: chat.awaitingModel, canRetry: chat.canRetry, retry: chat.retry, session: chat.sessionID,
-                                       live: live, waiting: !model.approvals.isEmpty || sampleScene == "approval" || chat.demoAsk != nil || chat.contextAsk != nil,
-                                       handedOver: model.handoffText != nil || sampleScene == "handoff",
-                                       plan: chat.planSteps, app: sampleScene == nil ? chat.taskApp : ChatModel.Sample.app(sampleScene),
-                                       shot: shot, rise: reduceMotion || !(sampleScene == nil || sampleScene == "demo") ? nil : rise,
-                                       waitingQuestion: chat.waitingQuestion?.id, answer: { chat.answer($0, picked: true) }, otherAnswer: { writing = true },
-                                       cardActions: cardActions) {
+                ChatTranscript(entries: shown, jump: searchJump,
+                               onSearchJumpApplied: onSearchJumpApplied, typing: chat.awaitingModel, canRetry: chat.canRetry, retry: chat.retry, session: chat.sessionID,
+                               live: live, waiting: !model.approvals.isEmpty || sampleScene == "approval" || chat.demoAsk != nil || chat.contextAsk != nil,
+                               handedOver: model.handoffText != nil || sampleScene == "handoff",
+                               plan: chat.planSteps, app: sampleScene == nil ? chat.taskApp : ChatModel.Sample.app(sampleScene),
+                               shot: shot, rise: reduceMotion || !(sampleScene == nil || sampleScene == "demo") ? nil : rise,
+                               waitingQuestion: chat.waitingQuestion?.id, answer: { chat.answer($0, picked: true) }, otherAnswer: { writing = true },
+                               cardActions: cardActions) {
                     if let hint = currentSetupHint {
                         SetupHintLine(hint: hint, openSetupStep: openSetupStep, openSetup: openSetup, openModel: openModel)
                     }
                     LiveVoiceTranscript(voice: voice)
-                })
+                }
             }
             // The home page stays in the tree while the conversation is in front, neither seen nor
             // touched, so a new conversation brings it back on the same animation.
-            AnyView(HomePage(home: home, writing: writing || composerSettingsPresented, rise: flightRise, sessionStore: sessionStore, shortcutStore: shortcutStore,
+            HomePage(home: home, writing: writing || composerSettingsPresented, rise: flightRise, sessionStore: sessionStore, shortcutStore: shortcutStore,
                      pick: { model.prepareForTask(); chat.setDraftActivity(true); draft.wrappedValue = $0; writing = true }) {
                 if home, let update { UpdatePill(version: update, open: openUpdates) }
                 if home, let hint = homeHint {
@@ -187,7 +186,7 @@ struct ChatView: View {
                 }
             }
             .allowsHitTesting(home)
-            .accessibilityHidden(!home))
+            .accessibilityHidden(!home)
         }
         .contentShape(.rect)
         .gesture(TapGesture().onEnded { if adding { adding = false } else { writing = false } }, isEnabled: writing || adding)
@@ -1427,8 +1426,6 @@ struct ComposerInputView: View {
     @State private var showModelSetupAfterDismiss = false
     /// Leave conversation context above a long voice notice; its content remains scrollable.
     var noticeHeight: CGFloat = 360
-    /// The goal guard of this conversation, when there is one: its button opens its sheet, and the
-    /// chat says on every nudge while it is on (TaskWatchdog).
     var watchdog: TaskWatchdog? = nil
     @State private var watchdogSheet = false
     @State private var voiceContentHeight: CGFloat = 0
@@ -1571,7 +1568,6 @@ struct ComposerInputView: View {
                     .frame(height: min(voiceContentHeight, noticeHeight))
                     .transition(.blurReplace)
                 } else {
-                    if let watchdog, watchdog.armed { WatchdogStatusBar(interval: watchdog.interval, ticks: watchdog.ticks, disarm: watchdog.disarm) }
                     ComposerLayout(expansion: expanded ? 1 : 0, spacing: controlSpacing) {
                         plus
                         // An app's name in the message shows as its capsule (ESP-377); the text itself stays plain.
@@ -1640,6 +1636,9 @@ struct ComposerInputView: View {
         .preference(key: MentionFloatKey.self, value: mentionFloat)
         .animation(.snappy, value: dictation.on)
         .animation(reduceMotion ? nil : .snappy(duration: 0.26), value: adding)
+        .sheet(isPresented: $watchdogSheet) {
+            if let watchdog { WatchdogSheet(watchdog: watchdog) }
+        }
         .animation(TalkMotion.enter, value: talking)
         .animation(TalkMotion.enter, value: needsKey)
         .onChange(of: voice.isOn, initial: true) { _, on in talkStarted = on ? Date() : nil }
@@ -2352,5 +2351,3 @@ struct MentionFloatLayer: View {
         .ignoresSafeArea()
     }
 }
-
-
