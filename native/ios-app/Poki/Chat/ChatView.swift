@@ -151,43 +151,6 @@ struct ChatView: View {
             }
     }
 
-    /// The transcript, on its own: the empty home page mounts no transcript (main #679).
-    @ViewBuilder private var transcriptSection: some View {
-                // The empty home page mounts no transcript (main #679): its scroll view and tracking cost
-                // time on every launch and keystroke for nothing on screen.
-                if !home {
-                    ChatTranscript(entries: shown, jump: searchJump,
-                                   onSearchJumpApplied: onSearchJumpApplied, typing: chat.awaitingModel, canRetry: chat.canRetry, retry: chat.retry, session: chat.sessionID,
-                                   live: live, waiting: !model.approvals.isEmpty || sampleScene == "approval" || chat.demoAsk != nil || chat.contextAsk != nil,
-                                   handedOver: model.handoffText != nil || sampleScene == "handoff",
-                                   plan: chat.planSteps, app: sampleScene == nil ? chat.taskApp : ChatModel.Sample.app(sampleScene),
-                                   shot: shot, rise: reduceMotion || !(sampleScene == nil || sampleScene == "demo") ? nil : rise,
-                                   waitingQuestion: chat.waitingQuestion?.id, answer: { chat.answer($0, picked: true) }, otherAnswer: { writing = true },
-                                   cardActions: cardActions) {
-                        if let hint = currentSetupHint {
-                            SetupHintLine(hint: hint, openSetupStep: openSetupStep, openSetup: openSetup, openModel: openModel)
-                        }
-                        LiveVoiceTranscript(voice: voice)
-                    }
-                }
-    }
-
-    /// The home page, on its own: it stays in the tree while the conversation is in front.
-    @ViewBuilder private var homeSection: some View {
-                // The home page stays in the tree while the conversation is in front, neither seen nor
-                // touched, so a new conversation brings it back on the same animation.
-                HomePage(home: home, writing: writing || composerSettingsPresented, rise: flightRise, sessionStore: sessionStore, shortcutStore: shortcutStore,
-                         pick: { model.prepareForTask(); chat.setDraftActivity(true); draft.wrappedValue = $0; writing = true }) {
-                    if home, let update { UpdatePill(version: update, open: openUpdates) }
-                    if home, let hint = homeHint {
-                        SetupHintLine(hint: hint, openSetupStep: openSetupStep, openSetup: openSetup, openModel: openModel,
-                                      openAgents: openAgents, openUpdates: openUpdates)
-                    }
-                }
-                .allowsHitTesting(home)
-                .accessibilityHidden(!home)
-    }
-
     @ViewBuilder private var chatContent: some View {
         let status = PokiStatus.current(model: model, chat: chat)
         let home = isGreeting
@@ -195,8 +158,36 @@ struct ChatView: View {
         let homeEdges: Edge.Set = home && openThreads != nil && !coveredByDrawer && inDuoSplitView
             ? .leading : []
         ZStack {
-            transcriptSection
-            homeSection
+            // The empty home page mounts no transcript (main #679): its scroll view and tracking cost
+            // time on every launch and keystroke for nothing on screen. AnyView keeps the type
+            // checker from expanding these calls in place, where it gives up in time.
+            if !home {
+                AnyView(ChatTranscript(entries: shown, jump: searchJump,
+                                       onSearchJumpApplied: onSearchJumpApplied, typing: chat.awaitingModel, canRetry: chat.canRetry, retry: chat.retry, session: chat.sessionID,
+                                       live: live, waiting: !model.approvals.isEmpty || sampleScene == "approval" || chat.demoAsk != nil || chat.contextAsk != nil,
+                                       handedOver: model.handoffText != nil || sampleScene == "handoff",
+                                       plan: chat.planSteps, app: sampleScene == nil ? chat.taskApp : ChatModel.Sample.app(sampleScene),
+                                       shot: shot, rise: reduceMotion || !(sampleScene == nil || sampleScene == "demo") ? nil : rise,
+                                       waitingQuestion: chat.waitingQuestion?.id, answer: { chat.answer($0, picked: true) }, otherAnswer: { writing = true },
+                                       cardActions: cardActions) {
+                    if let hint = currentSetupHint {
+                        SetupHintLine(hint: hint, openSetupStep: openSetupStep, openSetup: openSetup, openModel: openModel)
+                    }
+                    LiveVoiceTranscript(voice: voice)
+                })
+            }
+            // The home page stays in the tree while the conversation is in front, neither seen nor
+            // touched, so a new conversation brings it back on the same animation.
+            AnyView(HomePage(home: home, writing: writing || composerSettingsPresented, rise: flightRise, sessionStore: sessionStore, shortcutStore: shortcutStore,
+                     pick: { model.prepareForTask(); chat.setDraftActivity(true); draft.wrappedValue = $0; writing = true }) {
+                if home, let update { UpdatePill(version: update, open: openUpdates) }
+                if home, let hint = homeHint {
+                    SetupHintLine(hint: hint, openSetupStep: openSetupStep, openSetup: openSetup, openModel: openModel,
+                                  openAgents: openAgents, openUpdates: openUpdates)
+                }
+            }
+            .allowsHitTesting(home)
+            .accessibilityHidden(!home))
         }
         .contentShape(.rect)
         .gesture(TapGesture().onEnded { if adding { adding = false } else { writing = false } }, isEnabled: writing || adding)
