@@ -295,8 +295,10 @@ struct ChatTopBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Taps on New Conversation on the home page, for a light tap in the hand.
     @State private var homeTaps = 0
-    /// The goal guard's panel is up: the goal that ends it, the words every nudge sends, how often.
+    /// The goal mode panel is up: the app, the objective, the nudge interval.
     @State private var watchdogSheet = false
+    /// The goal mode controller the panel drives; made once so its phase survives the panel closing.
+    @State private var goalController: GoalModeController?
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -314,7 +316,7 @@ struct ChatTopBar: View {
                 Spacer(minLength: 8)
                 TapChip(active: busy)
                     .glassSurface(in: Circle(), interactive: false)
-                WatchdogBarButton(armed: chat.watchdog.armed) { watchdogSheet = true }
+                GoalModeBarButton(armed: chat.watchdog.armed) { watchdogSheet = true }
                     .glassSurface(in: Circle(), interactive: true)
                 Button {
                     if home { homeTaps += 1 }
@@ -345,7 +347,14 @@ struct ChatTopBar: View {
         // A bar's controls stop growing where the system's bars do.
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .sheet(isPresented: $watchdogSheet) {
-            WatchdogSheet(watchdog: chat.watchdog)
+            if let goalController {
+                GoalModeSheet(controller: goalController)
+            }
+        }
+        .task {
+            if goalController == nil {
+                goalController = GoalModeController(watchdog: chat.watchdog, send: { text in chat.send(text) })
+            }
         }
     }
 
