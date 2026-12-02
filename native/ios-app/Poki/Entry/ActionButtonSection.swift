@@ -11,7 +11,7 @@ struct ActionButtonSection: View {
             }
         } header: {
             Group {
-                Text("Action Button", tableName: "Entry")
+                Text("操作按钮", tableName: "Entry")
             }
             .settingsHeader()
         } footer: {

@@ -563,9 +563,9 @@ private struct ConversationsSettingsView: View {
     private func authorText(_ author: ConversationSearchHit.Author) -> Text {
         switch author {
         case .you: return Text("You", tableName: "ConversationSearch")
-        case .task: return Text("Task", tableName: "ConversationSearch")
+        case .task: return Text("任务", tableName: "ConversationSearch")
         case .poki: return Text(verbatim: "Poki")
-        case .browser: return Text("Browser", tableName: "ConversationSearch")
+        case .browser: return Text("浏览器", tableName: "ConversationSearch")
         case .agent(let name): return Text(verbatim: name)
         }
     }
@@ -595,7 +595,7 @@ private struct ConversationsSettingsView: View {
                 }
                 if archived.isEmpty {
                     ContentUnavailableView("No Archived Conversations", systemImage: "archivebox",
-                                           description: Text("Conversations you archive appear here."))
+                                           description: Text("你归档的对话会显示在这里。"))
                         .listRowBackground(Color.clear)
                 }
             } else {
@@ -722,10 +722,10 @@ struct SetupSettingsPage: View {
             if model.passcodeConfirmationPending {
                 Section {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Enter Your Passcode Next").font(.allo(.headline))
+                        Text("接下来请输入锁屏密码").font(.allo(.headline))
                         Text(AppModel.passcodeHeadsUpMessage).font(.allo(.subheadline))
                     }
-                    Button("Continue") { model.continueAfterPasscodeHeadsUp() }
+                    Button("继续") { model.continueAfterPasscodeHeadsUp() }
                     Button("Cancel", role: .cancel) { model.cancelPasscodeHeadsUp() }
                 }
             } else if let failure {
@@ -773,7 +773,7 @@ struct AdvancedSettingsView: View {
                         ForEach(SettingsHome.idleChoices, id: \.0) { Text($0.1).tag($0.0) }
                     }
                     if model.runnerPaused {
-                        Button("Start Now") { model.wakeRunner() }
+                        Button("立即启动") { model.wakeRunner() }
                     } else {
                         Button("Stop Runner", role: .destructive) { model.pauseRunner() }.disabled(!model.approvals.isEmpty)
                     }
@@ -1029,7 +1029,7 @@ struct AboutSettingsView: View {
                     .padding(.vertical, SettingsRowMetrics.iconLineInset)
                     .accessibilityHidden(true)
 
-                    Text("Current Version")
+                    Text("当前版本")
                         .font(.allo(.body))
                         .foregroundStyle(Color(.label))
                     Spacer(minLength: 8)
@@ -1057,7 +1057,7 @@ struct AboutSettingsView: View {
                 }
             } footer: {
                 if matchingRelease != nil {
-                    Text("Review what’s new in this version anytime.")
+                    Text("随时重新查看当前版本的更新说明。")
                 }
             }
         }
@@ -1120,7 +1120,7 @@ struct SecurityApprovalSections: View {
                             }
                             Text(ApprovalCopy.sensitiveSteps)
                         } else {
-                            Button("Learn More") { withAnimation(.snappy) { more = true } }
+                            Button("了解更多") { withAnimation(.snappy) { more = true } }
                                 .font(.allo(.footnote, .semibold))
                                 .foregroundStyle(Tint.blueText)
                                 .buttonStyle(.borderless)
@@ -1138,7 +1138,7 @@ struct SecurityApprovalSections: View {
                     SensitivitySlider(level: $model.classifierLevel)
                 } header: {
                     Group {
-                        Text("Sensitivity").textCase(nil)
+                        Text("确认严格度").textCase(nil)
                     }
                     .settingsHeader()
                 } footer: {
@@ -1192,7 +1192,7 @@ struct SensitivitySlider: View {
             set: { level = levels[min(levels.count - 1, max(0, Int($0.rounded())))] })
         VStack(spacing: 6) {
             Slider(value: stop, in: 0...Double(levels.count - 1), step: 1) {
-                Text("Sensitivity")
+                Text("确认严格度")
             }
             .sensoryFeedback(.selection, trigger: level)
             .accessibilityValue(Text(level.title))
@@ -1252,7 +1252,7 @@ struct AgentsAndRelayView: View {
                 Toggle(isOn: Binding(get: { model.relayEnabled && model.relayAddress != nil }, set: { model.setRelayEnabled($0) })) {
                     SettingsLabel {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("MCP Relay")
+                            Text("远程连接服务")
                             Text(relayLine)
                                 .font(.allo(.footnote, .regular)).foregroundStyle(Color(.secondaryLabel))
                         }

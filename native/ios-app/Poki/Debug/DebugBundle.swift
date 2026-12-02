@@ -246,7 +246,7 @@ struct DebugBundleRow: View {
         } label: {
             HStack {
                 SettingsRow(title: "Get Debug Bundle", symbol: "shippingbox")
-                if building { ProgressView().accessibilityLabel(Text("Building")) }
+                if building { ProgressView().accessibilityLabel(Text("正在构建")) }
             }
             .contentShape(.rect)
         }

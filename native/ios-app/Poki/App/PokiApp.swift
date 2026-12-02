@@ -409,8 +409,8 @@ struct RootView: View {
         .alert(model.connectionAsk.map { AppLocalization.text(LocalizedStringResource("Allow \($0.client) to connect?")) } ?? "",
                isPresented: Binding(get: { model.connectionAsk != nil }, set: { if !$0 { model.answerConnection(false) } }),
                presenting: model.connectionAsk) { _ in
-            Button("Don’t Allow", role: .cancel) { model.answerConnection(false) }
-            Button("Allow") { model.answerConnection(true) }
+            Button("不允许", role: .cancel) { model.answerConnection(false) }
+            Button("允许") { model.answerConnection(true) }
         } message: { ask in
             Text("\(ask.client) is signing in through \(ask.connector) with callback destination \(ask.callback). Allow it only if you are connecting it yourself right now. It could then see your screen and act on this iPhone.")
         }
@@ -741,13 +741,13 @@ private struct AutomationNotices: ViewModifier {
         content
         .alert("Poki Restarts to Turn On", isPresented: Binding(get: { enabled && model.relaunchNotice }, set: { if enabled && !$0 { model.relaunchNotice = false } })) {
             Button("Cancel", role: .cancel) { model.relaunchNotice = false }
-            Button("Continue") { model.continueRelaunch() }
+            Button("继续") { model.continueRelaunch() }
         } message: {
             Text("Poki closes by itself so agents can see the screen again. Open Poki again afterwards, from the notification or the Home Screen. It turns on when it opens.")
         }
         .alert("Enter Your Passcode Next", isPresented: Binding(get: { enabled && model.passcodeHeadsUp }, set: { if enabled && !$0 { model.passcodeHeadsUp = false } })) {
             Button("Cancel", role: .cancel) { model.cancelPasscodeHeadsUp() }
-            Button("Continue") { model.continueAfterPasscodeHeadsUp() }
+            Button("继续") { model.continueAfterPasscodeHeadsUp() }
         } message: {
             Text(AppModel.passcodeHeadsUpMessage)
         }

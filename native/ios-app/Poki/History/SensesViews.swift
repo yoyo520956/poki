@@ -80,7 +80,7 @@ private struct SensesMemoryRows: View {
     var body: some View {
         let all = memories.memories
         if all.isEmpty {
-            Text("Nothing Learned Yet").foregroundStyle(.secondary)
+            Text("还没有学到内容").foregroundStyle(.secondary)
         }
         ForEach(all) { memory in
             HStack(spacing: 12) {
@@ -97,7 +97,7 @@ private struct SensesMemoryRows: View {
                 }
             }
             .swipeActions {
-                Button("Forget", role: .destructive) { memories.forget(memory.id) }
+                Button("忘记", role: .destructive) { memories.forget(memory.id) }
                 Button("Save as Note") { memories.saveAsNote(memory); saved() }
             }
             .accessibilityIdentifier("memory.senses.\(memory.id)")

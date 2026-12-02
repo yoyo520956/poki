@@ -44,7 +44,7 @@ struct VoicePage: View {
         VStack(spacing: 14) {
             switch face {
             case .ready:
-                Text("Hold and say it.").font(Prominent.font(size: 34, relativeTo: .largeTitle, .bold)).foregroundStyle(.white)
+                Text("按住说话。").font(Prominent.font(size: 34, relativeTo: .largeTitle, .bold)).foregroundStyle(.white)
                 Text(readyLine).font(.allo(size: 17, relativeTo: .body)).foregroundStyle(.white.opacity(0.72)).multilineTextAlignment(.center)
                     .onTapGesture { if !voice.canTalk { openModel() } }
             case .listening:
@@ -168,7 +168,7 @@ private struct HoldButton: View {
             .frame(width: 200, height: 200)
             .contentShape(.circle)
             .accessibilityElement()
-            .accessibilityLabel(Text("Hold to Talk"))
+            .accessibilityLabel(Text("按住说话"))
             .accessibilityAddTraits(.isButton)
             Text(hint).font(.allo(size: 13, relativeTo: .footnote)).foregroundStyle(.white.opacity(0.84))
         }

@@ -51,7 +51,7 @@ struct ModelSettingsSections: View {
             }
         } header: {
             Group {
-                Text("In Use").textCase(nil)
+                Text("使用中").textCase(nil)
             }
             .settingsHeader()
         } footer: {
@@ -86,7 +86,7 @@ struct ModelSettingsSections: View {
                 .onReceive(NotificationCenter.default.publisher(for: ModelKeys.changed)) { _ in version = ModelKeys.saved }
         } header: {
             Group {
-                Text("Providers").textCase(nil)
+                Text("提供商").textCase(nil)
             }
             .settingsHeader()
         } footer: {
@@ -225,14 +225,14 @@ private struct AccountDetail: View {
                         LabeledContent {
                             Text(verbatim: ChatGPTLiveVoiceFeature.statusText(activeLabel: VoiceCatalog.voice(for: .chatgpt).displayName))
                         } label: {
-                            SettingsLabel("Live Voice", systemImage: "waveform")
+                            SettingsLabel("实时语音", systemImage: "waveform")
                         }
                     }
                     .accessibilityIdentifier("provider.chatgpt.liveVoice")
                 }
             } header: {
                 Group {
-                    Text("Use This Provider For")
+                    Text("将此提供商用于")
                 }
                 .settingsHeader()
             } footer: {
@@ -309,14 +309,14 @@ struct ChatGPTLiveVoiceFeature: View {
     var body: some View {
         Form {
             Section {
-                LabeledContent("Status", value: Self.statusText())
+                LabeledContent("状态", value: Self.statusText())
                 NavigationLink {
                     LiveVoicePickerView(route: .chatgpt)
                 } label: {
                     LabeledContent {
                         Text(verbatim: VoiceCatalog.voice(for: .chatgpt).displayName)
                     } label: {
-                        Text("Speaking Voice")
+                        Text("音色")
                     }
                 }
                 .accessibilityIdentifier("chatgptLiveVoice.voicePicker")
@@ -666,7 +666,7 @@ struct CustomModelPicker: View {
                     Text("No chat models were returned. You can enter a model ID manually.")
                         .foregroundStyle(.secondary)
                 } else if matches.isEmpty {
-                    Text("No matching models.").foregroundStyle(.secondary)
+                    Text("没有匹配的模型。").foregroundStyle(.secondary)
                 } else {
                     ForEach(matches, id: \.self) { model in
                         Button {

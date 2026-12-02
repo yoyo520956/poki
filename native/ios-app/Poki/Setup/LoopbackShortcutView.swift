@@ -104,7 +104,7 @@ struct LoopbackShortcutSteps: View {
                 } else if reconnect.isSetUp {
                     Text("It ran but the loopback did not come on. Check step 2 of the loopback, then run it again.")
                 } else {
-                    Text("Run it once, then check Last Run.")
+                    Text("运行一次后，查看“上次运行”状态。")
                 }
             }
             .settingsFooter()
@@ -114,7 +114,7 @@ struct LoopbackShortcutSteps: View {
             NavigationLink {
                 HistoryShortcutGuide().settingsPage().outsideStartFlow().onAppear { reconnect.asked = true }
             } label: {
-                Text("No Automation? Add It by Hand")
+                Text("没有自动化？手动添加")
             }
             .accessibilityIdentifier("cellularShortcut.byHand")
         } footer: {

@@ -91,7 +91,7 @@ struct PokiMenu<Face: View>: View {
                         AutoUnlockSection(setting: model.autoUnlock, canEnable: model.supportsAutoUnlock,
                                           showsPasscode: $showsAutoUnlockPasscode)
                     }
-                    .navigationTitle("Automatic Unlock")
+                    .navigationTitle("自动解锁")
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) { Button("Done") { showsAutoUnlock = false } }

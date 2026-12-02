@@ -36,7 +36,7 @@ struct ComposerAddSheet: View {
                     Button(action: choosePhotos) { SettingsLabel("Photos", systemImage: "photo.on.rectangle") }
                         .disabled(room == 0)
                         .accessibilityIdentifier("composer.photos")
-                    Button(action: takePhoto) { SettingsLabel("Camera", systemImage: "camera") }
+                    Button(action: takePhoto) { SettingsLabel("相机", systemImage: "camera") }
                         .disabled(room == 0 || !UIImagePickerController.isSourceTypeAvailable(.camera))
                         .accessibilityIdentifier("composer.camera")
                     Button(action: chooseFiles) { SettingsLabel("Files", systemImage: "folder") }
@@ -98,7 +98,7 @@ struct ComposerAddSheet: View {
                         }
                     }
                     .buttonStyle(.plain)
-                    .accessibilityValue(inserted ? Text("Inserted") : Text(verbatim: ""))
+                    .accessibilityValue(inserted ? Text("填入") : Text(verbatim: ""))
                     .accessibilityIdentifier("composer.mention.\(app.id)")
                 }
                 Group {

@@ -161,8 +161,8 @@ struct TaskCard: View {
     @ViewBuilder private var ending: some View {
         switch state {
         case .done: endMark("checkmark.circle.fill", Tint.green).accessibilityLabel(Text("Done"))
-        case .failed: endMark("exclamationmark.circle.fill", Color(.systemOrange)).accessibilityLabel(Text("Failed"))
-        case .interrupted: endMark("stop.circle.fill", Color(.systemGray)).accessibilityLabel(Text("Task interrupted"))
+        case .failed: endMark("exclamationmark.circle.fill", Color(.systemOrange)).accessibilityLabel(Text("失败"))
+        case .interrupted: endMark("stop.circle.fill", Color(.systemGray)).accessibilityLabel(Text("已中断"))
         default: endMark("stop.circle.fill", Color(.systemGray)).accessibilityLabel(Text("Stopped"))
         }
     }
@@ -209,11 +209,11 @@ struct TaskCard: View {
             }
         // The result card counts no steps (the owner, board 定稿 07): where it was and how it ended.
         case .failed:
-            if let app, !app.isEmpty { Text("\(app), didn’t finish") } else { Text("Didn’t finish") }
+            if let app, !app.isEmpty { Text("\(app), didn’t finish") } else { Text("未完成") }
         case .stopped:
             if let app, !app.isEmpty { Text("\(app), stopped") } else { Text("Stopped") }
         case .interrupted:
-            Text("Task interrupted")
+            Text("已中断")
         case .running, .needsYou, .yourTurn:
             if isOpen {
                 HStack(spacing: 0) {
@@ -223,7 +223,7 @@ struct TaskCard: View {
             } else if planned, total > 1 {
                 if let app, !app.isEmpty { Text("\(app)，第 \(at) 步共 \(total)") } else { Text("第 \(at) 步共 \(total)") }
             } else {
-                Text("Step \(at)")
+                Text("第 \(at) 步")
             }
         }
     }
@@ -248,10 +248,10 @@ struct TaskCard: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         ForEach(memoryUse?.skills ?? [], id: \.self) { name in
-            Text("Skill: \(name)").font(.allo(.subheadline)).foregroundStyle(ink)
+            Text("技能：\(name)").font(.allo(.subheadline)).foregroundStyle(ink)
         }
         ForEach(usedNotes) { note in
-            Text("Memory reported by Poki: \(note.text)").font(.allo(.subheadline)).foregroundStyle(ink)
+            Text("Poki 报告使用的记忆：\(note.text)").font(.allo(.subheadline)).foregroundStyle(ink)
         }
         HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 7) {
@@ -454,7 +454,7 @@ private struct TaskShot: View {
             .frame(width: 52).frame(maxHeight: 124)
             .clipShape(shape)
             .overlay(shape.strokeBorder(onBlue ? Color.white.opacity(0.55) : Tint.line, lineWidth: onBlue ? 2 : 1))
-            .accessibilityLabel(Text("Latest screenshot"))
+            .accessibilityLabel(Text("最新截图"))
     }
 }
 
@@ -465,7 +465,7 @@ private struct ShotWithheld: View {
         let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
         VStack(spacing: 6) {
             Image(systemName: "lock").font(.system(size: 16, weight: .medium))
-            Text("Not shown").font(.allo(.caption2, .medium)).multilineTextAlignment(.center)
+            Text("未显示").font(.allo(.caption2, .medium)).multilineTextAlignment(.center)
         }
         .foregroundStyle(Color(.tertiaryLabel))
         .frame(width: 52, height: 112)
@@ -556,9 +556,9 @@ private struct TaskStepRow: View {
         switch state {
         case .done?: Text("Done")
         case .failed? where retried: Text("Done another way")
-        case .failed?: Text("Failed")
+        case .failed?: Text("失败")
         case .current?, .waiting?: Text(stopped ? "Stopped" : "In progress")
-        case nil: Text("Upcoming")
+        case nil: Text("待执行")
         }
     }
 
@@ -611,7 +611,7 @@ struct ApprovalAskCard: View {
             }
             answers {
                 Button { answer(false) } label: {
-                    Text("Don’t Allow").font(.allo(.subheadline, .semibold)).frame(maxWidth: .infinity, minHeight: 50)
+                    Text("不允许").font(.allo(.subheadline, .semibold)).frame(maxWidth: .infinity, minHeight: 50)
                 }
                 .buttonStyle(QuietCapsuleButtonStyle())
                 HoldToAllowButton { answer(true) }
@@ -640,7 +640,7 @@ struct ApprovalAskCard: View {
                 .fixedSize()
                 .padding(.horizontal, 10).frame(minHeight: 24)
                 .background(Tint.amberSoft, in: .capsule)
-                .accessibilityLabel(Text("Time left"))
+                .accessibilityLabel(Text("剩余时间"))
         }
     }
 }
@@ -714,8 +714,8 @@ struct HoldToAllowButton: View {
             .sensoryFeedback(.success, trigger: allowed)
             .sensoryFeedback(.impact(weight: .light), trigger: pressing) { _, down in down }
             .accessibilityElement()
-            .accessibilityLabel(quiet ? Text(title) : Text("Allow"))
-            .accessibilityHint(quiet ? Text("Allows this step and turns approvals off.") : Text("Allows this step"))
+            .accessibilityLabel(quiet ? Text(title) : Text("允许"))
+            .accessibilityHint(quiet ? Text("允许这一步，并关闭操作确认。") : Text("允许这一步"))
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { action() }
             .accessibilityIdentifier(quiet ? "approval.stopAsking" : "approval.allow")
@@ -744,7 +744,7 @@ struct TurnCard: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Image(systemName: "lock").font(.allo(.subheadline, .semibold)).accessibilityHidden(true)
-                        Text("Your turn").font(.allo(.headline))
+                        Text("轮到你了").font(.allo(.headline))
                     }
                     // The reason comes as a phrase with no stop; a sentence follows it.
                     Text(verbatim: Self.sentence(text)).font(.allo(.subheadline)).fixedSize(horizontal: false, vertical: true)
@@ -755,7 +755,7 @@ struct TurnCard: View {
                 .foregroundStyle(Tint.amberInk)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            Button(action: done) { Text("Continue") }
+            Button(action: done) { Text("继续") }
                 .buttonStyle(SolidCapsuleButtonStyle())
                 .accessibilityIdentifier("handoff.done")
         }

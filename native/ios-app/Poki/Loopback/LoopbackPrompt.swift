@@ -126,7 +126,7 @@ private struct LoopbackPromptSheet: View {
                 .font(.system(size: 40, weight: .regular))
                 .foregroundStyle(Tint.blueText)
                 .padding(.top, 8)
-            Text("Turn On the Loopback")
+            Text("打开回环连接")
                 .font(.alloRounded(.title3, .semibold))
             Text(message)
                 .font(.allo(.subheadline))
@@ -142,7 +142,7 @@ private struct LoopbackPromptSheet: View {
             .controlSize(.large)
             .accessibilityIdentifier("loopbackPrompt.turnOn")
             if action != .wiFi {
-                Button("Not Now", action: notNow)
+                Button("稍后", action: notNow)
                     .accessibilityIdentifier("loopbackPrompt.notNow")
             }
         }

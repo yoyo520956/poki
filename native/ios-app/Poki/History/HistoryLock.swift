@@ -340,7 +340,7 @@ struct HistoryNoPasscodePage: View {
                 }
             } header: {
                 Group {
-                    Text("Set a Passcode First")
+                    Text("请先设置密码")
                 }
                 .settingsHeader()
             } footer: {
@@ -366,7 +366,7 @@ struct HistoryNoBiometricsPage: View {
                     lock.acceptRisk()
                     Task { await lock.open() }
                 } label: {
-                    Text("Use Senses with the Passcode Only").frame(maxWidth: .infinity)
+                    Text("仅用密码使用感知").frame(maxWidth: .infinity)
                 }
                 .accessibilityIdentifier("lock.acceptRisk")
                 if let url = URL(string: UIApplication.openSettingsURLString) {
@@ -392,7 +392,7 @@ struct HistoryNoBiometricsPage: View {
 
 /// The warning's words, on the page above and in the alert before Screen History turns on.
 enum HistoryRiskText {
-    static var title: Text { Text("No Face ID or Touch ID") }
+    static var title: Text { Text("未设置面容 ID 或触控 ID") }
     static var body: Text {
         Text("Senses keeps what was on your screen. Without Face ID or Touch ID set up, anyone who knows or sees your iPhone passcode can open it, and agents can be given it after a passcode alone. Set up Face ID or Touch ID in Settings to protect it properly.")
     }

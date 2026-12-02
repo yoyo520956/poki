@@ -447,7 +447,7 @@ struct ModelTickList: View {
                         LabeledContent {
                             Text(verbatim: VoiceCatalog.voice(for: .realtimeAPI).displayName)
                         } label: {
-                            Text("Speaking Voice")
+                            Text("音色")
                         }
                     }
                     .accessibilityIdentifier("liveVoice.voicePicker")
@@ -463,7 +463,7 @@ struct ModelTickList: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(verbatim: row.name).foregroundStyle(Color(.label))
-                                if row.fast { Text("Fast").font(.allo(.caption)).foregroundStyle(Color(.secondaryLabel)) }
+                                if row.fast { Text("快速").font(.allo(.caption)).foregroundStyle(Color(.secondaryLabel)) }
                             }
                             Spacer()
                             if row.on { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(.tint) }

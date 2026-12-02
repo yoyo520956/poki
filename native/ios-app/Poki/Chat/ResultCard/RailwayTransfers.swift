@@ -81,7 +81,7 @@ private struct TransferRow: View {
             ForEach(Array(legs.enumerated()), id: \.offset) { index, leg in
                 if !leg.seats.isEmpty {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text("Leg \(index + 1)", comment: "A result card's leg of a journey with changes, as 12306 numbers them (1程, 2程)")
+                        Text("\(index + 1)程", comment: "A result card's leg of a journey with changes, as 12306 numbers them (1程, 2程)")
                             .font(.allo(.caption2)).foregroundStyle(Color(.secondaryLabel))
                             .padding(.horizontal, 4).padding(.vertical, 1)
                             .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 3))

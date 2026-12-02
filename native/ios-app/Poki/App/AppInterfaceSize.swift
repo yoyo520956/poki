@@ -143,7 +143,7 @@ struct InterfaceSizeSettingsView: View {
                     }
                 }
             ), in: 0...Double(AppInterfaceSize.categories.count - 1), step: 1) {
-                Text("Interface Size")
+                Text("界面大小")
             } minimumValueLabel: {
                 endpoint("Interface Size Minimum", size: 14)
             } maximumValueLabel: {
@@ -220,7 +220,7 @@ private struct InterfaceSizePreview: View {
                               send: { _, _ in }, stop: {}, openVoice: {})
                 .allowsHitTesting(false)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text("Message Poki"))
+                .accessibilityLabel(Text("给 Poki 发消息"))
                 .padding(.horizontal, 18).padding(.top, 6).padding(.bottom, 10)
                 .frame(maxWidth: 720)
         }

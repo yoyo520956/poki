@@ -19,7 +19,7 @@ struct SpeedTestingSection: View {
             Toggle("Read When the Screen Settles", isOn: $quickRead)
         } header: {
             Group {
-                Text("Speed")
+                Text("速度")
             }
             .settingsHeader()
         } footer: {

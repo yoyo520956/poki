@@ -16,8 +16,8 @@ struct LinkAskAlert: ViewModifier {
     func body(content: Content) -> some View {
         // Each answer names the request the alert shows (`AppModel.answerLink(_:to:)`).
         content.alert(title, isPresented: Binding(get: { active && model.linkAsk != nil }, set: { if !$0, let id = model.linkAsk?.id { model.answerLink(false, to: id) } }), presenting: model.linkAsk) { ask in
-            Button("Don’t Allow", role: .cancel) { model.answerLink(false, to: ask.id) }
-            Button("Allow") { model.answerLink(true, to: ask.id) }
+            Button("不允许", role: .cancel) { model.answerLink(false, to: ask.id) }
+            Button("允许") { model.answerLink(true, to: ask.id) }
         } message: { ask in
             switch ask.kind {
             case .relay:

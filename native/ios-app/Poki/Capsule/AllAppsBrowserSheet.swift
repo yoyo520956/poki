@@ -94,7 +94,7 @@ struct AllAppsBrowserSheet: View {
 
     private var header: some View {
         HStack(alignment: .center) {
-            Text("Choose App")
+            Text("选择应用")
                 .font(.alloRounded(.title2, .bold))
                 .foregroundStyle(Color(.label))
             Spacer(minLength: 12)
@@ -142,7 +142,7 @@ struct AllAppsBrowserSheet: View {
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(Text("Clear Search"))
+                .accessibilityLabel(Text("清空搜索"))
                 .accessibilityIdentifier("appPicker.searchClearIcon")
             }
         }
@@ -220,7 +220,7 @@ struct AllAppsBrowserSheet: View {
 
     private var recentSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Recently Used")
+            Text("最近常用")
                 .font(.allo(.footnote, .medium))
                 .foregroundStyle(Color(.secondaryLabel))
                 .padding(.horizontal, 2)
@@ -288,14 +288,14 @@ struct AllAppsBrowserSheet: View {
                 .foregroundStyle(Color(.secondaryLabel))
                 .frame(width: 48, height: 48)
                 .background(surfaceFill, in: Circle())
-            Text("No matching apps found")
+            Text("未找到对应应用")
                 .font(.allo(.subheadline, .medium))
                 .foregroundStyle(Color(.secondaryLabel))
             Button {
                 searchText = ""
                 selectedCategory = .all
             } label: {
-                Text("Clear Search")
+                Text("清空搜索")
                     .font(.allo(.subheadline, .semibold))
                     .foregroundStyle(AppPickerGlass.highlightBlue)
                     .padding(.horizontal, 18)
@@ -336,7 +336,7 @@ private struct BrowserAppRowContent: View {
             }
             Spacer(minLength: 8)
             if inserted {
-                Text("Inserted")
+                Text("填入")
                     .font(.allo(.caption, .semibold))
                     .foregroundStyle(AppPickerGlass.highlightBlue)
                     .padding(.horizontal, 10)
@@ -428,7 +428,7 @@ private struct AlphabetIndexRail: View {
         )
         .sensoryFeedback(.selection, trigger: activeID)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Quick Index"))
+        .accessibilityLabel(Text("快速索引"))
         .accessibilityIdentifier("appPicker.indexRail")
     }
 }

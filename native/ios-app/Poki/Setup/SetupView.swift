@@ -240,7 +240,7 @@ private struct OpenSettingsRow: View {
         Button { openSettings(model, for: step) } label: {
             HStack(spacing: 10) {
                 Image(systemName: "gear").font(.system(size: 17)).frame(width: 18)
-                Text("Open Settings").site(17, line: 22).frame(maxWidth: .infinity, alignment: .leading)
+                Text("打开“设置”").site(17, line: 22).frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.vertical, 13).padding(.horizontal, 16).contentShape(.rect)
         }
@@ -318,7 +318,7 @@ private struct LoopbackPage: View {
                     .accessibilityIdentifier("loopback.pick.\(choice.id)")
             }
             if !showsAll && LoopbackChoice.all.count > listed(chosen: chosen).count {
-                Button("Show All Apps") { withAnimation { showsAll = true } }
+                Button("显示所有 App") { withAnimation { showsAll = true } }
                     .accessibilityIdentifier("loopback.showAll")
             }
         } header: {
@@ -385,18 +385,18 @@ private struct LoopbackPage: View {
                 if model.servicesSilent, monitor.isWorking {
                     Text("The loopback is on, but this iPhone does not answer through it yet. Turn \(chosen?.name ?? "your app") off and on again, then pair again.")
                 } else if monitor.isWorking {
-                    Text("It works. You are done with this step.")
+                    Text("已连通，此步骤已完成。")
                 } else if let localTrouble {
                     Text(verbatim: localTrouble.text)
                 } else if localReady {
-                    Text("The network loopback is unavailable.")
+                    Text("本地连接当前不可用。")
                 } else if monitor.proxyAnswers {
                     // A proxy took 10.7.0.1 for itself: its setting is the fix, whichever app was picked.
                     Text(LoopbackMonitor.proxyHint)
                 } else if let chosen {
                     Text("Not yet. Finish step 2 in \(chosen.name), then come back. This turns green by itself.")
                 } else {
-                    Text("Pick an app first.")
+                    Text("请先选择一个 App。")
                 }
             }
             .settingsFooter()
@@ -416,22 +416,22 @@ private struct LoopbackPage: View {
                     Button("Cancel Connection", role: .destructive) { model.tunnel.disconnect() }.disabled(connectionLocked)
                 case .connected:
                     LabeledContent("Built-in Connection", value: AppLocalization.text(LocalizedStringResource("Connected")))
-                    Button("Disconnect Local Connection") { model.tunnel.disconnect() }.disabled(connectionLocked)
+                    Button("断开内置本地连接") { model.tunnel.disconnect() }.disabled(connectionLocked)
                 case .disconnecting:
                     LabeledContent("Built-in Connection") { ProgressView() }
                 case .failed(let message) where model.setup.loopback == .builtIn && !monitor.isWorking && !localReady:
                     Label(Issue.localizedProblem(message), systemImage: "exclamationmark.triangle").foregroundStyle(.red)
                 case .failed, .off, .unavailable:
-                    Button("Enable Local Connection") {
+                    Button("开启内置本地连接") {
                         model.chooseConnection(.builtIn)
                         Task { try? await model.tunnel.connect(); model.loopback.check() }
                     }
                     .disabled(connectionLocked)
                 }
-                Button("Use the Current VPN") { model.chooseConnection(.proxy) }.disabled(connectionLocked)
+                Button("使用当前 VPN") { model.chooseConnection(.proxy) }.disabled(connectionLocked)
             } header: {
                 Group {
-                    Text("Other Ways")
+                    Text("其他方式")
                 }
                 .settingsHeader()
             } footer: {
@@ -467,9 +467,9 @@ private struct LoopbackPage: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: choice.name).foregroundStyle(Color(.label))
                 if choice.isInstalled {
-                    Text("On This iPhone").font(.allo(.footnote)).foregroundStyle(Color(.secondaryLabel))
+                    Text("在此 iPhone 上").font(.allo(.footnote)).foregroundStyle(Color(.secondaryLabel))
                 } else if choice.id == LoopbackChoice.free.id {
-                    Text("Free on the App Store").font(.allo(.footnote)).foregroundStyle(Color(.secondaryLabel))
+                    Text("App Store 免费提供").font(.allo(.footnote)).foregroundStyle(Color(.secondaryLabel))
                 }
             }
             Spacer()
@@ -484,15 +484,15 @@ private struct LoopbackPage: View {
         case .url(let url):
             Button(choice.id == "surge" ? LocalizedStringKey("Install Module") : LocalizedStringKey("Install Plugin")) { start(); UIApplication.shared.open(url) }
         case .appStore(let url):
-            Button("Get LocalDevVPN") { start(); UIApplication.shared.open(url) }
+            Button("获取 LocalDevVPN") { start(); UIApplication.shared.open(url) }
         case .toggle:
-            Button("Open \(choice.name)") { start(); open(choice) }
+            Button("打开 \(choice.name)") { start(); open(choice) }
         case .snippet(let line):
             Text(verbatim: line).font(.system(.footnote, design: .monospaced)).textSelection(.enabled)
             Button(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc") {
                 start(); UIPasteboard.general.string = line; copied = true
             }
-            Button("Open \(choice.name)") { open(choice) }
+            Button("打开 \(choice.name)") { open(choice) }
         }
     }
 
@@ -579,12 +579,12 @@ private struct PairingPage: View {
                     .accessibilityLabel(Text(verbatim: pin.map(String.init).joined(separator: " ")))
             } header: {
                 Group {
-                    Text("Pairing Code")
+                    Text("配对码")
                 }
                 .settingsHeader()
             } footer: {
                 Group {
-                    Text("Enter this code in Settings.")
+                    Text("在“设置”中输入此配对码。")
                 }
                 .settingsFooter()
             }
@@ -597,7 +597,7 @@ private struct PairingPage: View {
                 Label("Tap **Pair with Poki** and enter the code from Poki.", systemImage: "2.circle").font(.allo(.subheadline))
             }
             Section {
-                Button("Open Settings", systemImage: "gear") { openSettings(model, for: .pairing) }
+                Button("打开“设置”", systemImage: "gear") { openSettings(model, for: .pairing) }
                 Button("Cancel Pairing", role: .destructive) { model.cancelPairing() }
             }
         case .failed(let why)?:
@@ -614,11 +614,11 @@ private struct PairingPage: View {
                 }
             } else if model.pairingPath != nil {
                 Section {
-                    Label("Pairing File Saved", systemImage: "link")
+                    Label("配对文件已保存", systemImage: "link")
                     if let verifiedAt = model.pairingVerifiedAt {
                         Label(AppLocalization.text(LocalizedStringResource("Paired. The phone accepted it at \(verifiedAt.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(AppLocalization.locale))).")), systemImage: "checkmark.seal.fill")
                     } else {
-                        Label("Not Verified Yet", systemImage: "clock").foregroundStyle(.secondary)
+                        Label("尚未验证", systemImage: "clock").foregroundStyle(.secondary)
                     }
                 }
             } else if SetupStep.onDevicePairing {
@@ -628,7 +628,7 @@ private struct PairingPage: View {
                     Label("Enter the code from Poki. If you don’t see it in Settings, return here to read it.", systemImage: "3.circle").font(.allo(.subheadline))
                 } header: {
                     Group {
-     Text("How To") 
+     Text("操作方法") 
                     }
                     .settingsHeader()
                 }
@@ -639,7 +639,7 @@ private struct PairingPage: View {
                     Label("Send the pairing file here: tap **Scan Pairing Code** below (or scan Poki Setup's code with the Camera), AirDrop the file to this iPhone and open it with Poki, or tap **Import Pairing File** below.", systemImage: "3.circle")
                 } header: {
                     Group {
-                        Text("How To")
+                        Text("操作方法")
                     }
                     .settingsHeader()
                 } footer: {
@@ -666,7 +666,7 @@ private struct PairingPage: View {
             }
         } header: {
             Group {
-                Text("Other Ways")
+                Text("其他方式")
             }
             .settingsHeader()
         } footer: {
@@ -686,7 +686,7 @@ private struct PairingPage: View {
             diskImage
         } header: {
             Group {
-                Text("Developer Disk Image")
+                Text("开发者磁盘映像")
             }
             .settingsHeader()
         }
@@ -702,13 +702,13 @@ private struct PairingPage: View {
             LabeledContent("Downloading") { HStack { Text(verbatim: "\(step)"); ProgressView() } }
         case .missing:
             if model.diskImage.isChecking {
-                LabeledContent("Status") { HStack { Text("Checking…").foregroundStyle(.secondary); ProgressView() } }
+                LabeledContent("状态") { HStack { Text("正在检查…").foregroundStyle(.secondary); ProgressView() } }
             } else {
-                Button("Download Developer Disk Image") { Task { await model.diskImage.download() } }
+                Button("下载开发者磁盘映像") { Task { await model.diskImage.download() } }
             }
         case .failed(let why):
             Label(why, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
-            Button("Download Again") { Task { await model.diskImage.download() } }
+            Button("重新下载") { Task { await model.diskImage.download() } }
         }
     }
 }
@@ -812,9 +812,9 @@ struct SetupStepRow: View {
         let done = model.stepReadyForUse(step)
         LabeledContent {
             if step == .loopback && !model.loopback.isWorking && (model.hasOpenInProcessSession || model.canStartTasks || model.mountedImageStandsIn) {
-                Text("Local automation ready").foregroundStyle(.secondary)
+                Text("本机自动化可用").foregroundStyle(.secondary)
             } else if step == .loopback && model.loopback.state == .checking && model.setup.loopback != .none {
-                Text("Checking…").foregroundStyle(.secondary)
+                Text("正在检查…").foregroundStyle(.secondary)
             } else if done {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).accessibilityLabel(Text("Done"))
             } else {
@@ -867,7 +867,7 @@ struct SetupStepPage: View {
                 } label: {
                     // "Status", not the step's name: the page's title already says it (the owner,
                     // Nov 20 2026: say each thing once).
-                    Label("Status", systemImage: step.symbol)
+                    Label("状态", systemImage: step.symbol)
                 }
             } footer: {
                 Group {
@@ -882,12 +882,12 @@ struct SetupStepPage: View {
                 }
             } header: {
                 Group {
-     Text("How To") 
+     Text("操作方法") 
                 }
                 .settingsHeader()
             }
             Section {
-                if !hero { Button("Open Settings", systemImage: "gear") { openSettings(model, for: step) } }
+                if !hero { Button("打开“设置”", systemImage: "gear") { openSettings(model, for: step) } }
                 Toggle(confirmTitle, isOn: confirmBinding)
             } footer: {
                 Group {
@@ -947,14 +947,14 @@ struct SetupStepPage: View {
             Section {
                 LabeledContent {
                     if step == .loopback && model.loopback.state == .checking && model.setup.loopback != .none {
-                        Text("Checking…").foregroundStyle(.secondary)
+                        Text("正在检查…").foregroundStyle(.secondary)
                     } else {
                         Text(model.stepReadyForUse(step) ? "Done" : "Needed").foregroundStyle(model.stepReadyForUse(step) ? Color.green : Color.orange)
                     }
                 } label: {
                     // "Status", not the step's name: the page's title already says it (the owner,
                     // Nov 20 2026: say each thing once).
-                    Label("Status", systemImage: step.symbol)
+                    Label("状态", systemImage: step.symbol)
                 }
             } footer: {
                 Group {

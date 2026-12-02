@@ -32,12 +32,12 @@ struct VoiceView: View {
                                 .foregroundStyle(voice.canTalkLive ? Color.secondary : Color.orange)
                         }
                     } label: {
-                        SettingsLabel("Live Voice", systemImage: "waveform")
+                        SettingsLabel("实时语音", systemImage: "waveform")
                     }
                     // Dictation runs on this iPhone with every model; its microphone sits beside Send.
-                    Toggle(isOn: $dictationButton) { SettingsLabel("Show Dictation Button in Message Field", systemImage: "mic") }
+                    Toggle(isOn: $dictationButton) { SettingsLabel("在输入框显示听写按钮", systemImage: "mic") }
                         .accessibilityIdentifier("voice.dictationButton")
-                    Toggle(isOn: $voice.muted) { SettingsLabel("Mute Poki’s Voice", systemImage: "speaker.slash") }
+                    Toggle(isOn: $voice.muted) { SettingsLabel("将 Poki 的语音静音", systemImage: "speaker.slash") }
                 } footer: {
                     Group {
                         if micDenied { Text("Poki can't use the microphone. Allow it in Settings, Privacy, Microphone.").foregroundStyle(.orange) }
@@ -98,14 +98,14 @@ private struct AppAudioSettings: View {
                 .accessibilityIdentifier("voice.stopAppAudio")
             } else {
                 Button { capture.choose() } label: {
-                    SettingsLabel("Listen to App Audio", systemImage: "waveform")
+                    SettingsLabel("听 App 声音", systemImage: "waveform")
                 }
                 .disabled(capture.isTransitioning || talkIsOn)
                 .accessibilityIdentifier("voice.startAppAudio")
             }
         } footer: {
             if capture.didFail {
-                Text("App audio capture is unavailable.")
+                Text("现在无法获取 App 声音。")
                     .foregroundStyle(.orange)
             } else {
                 Text("Share your screen to let Poki hear app audio during your next voice conversation. Poki keeps the last minute on this iPhone and sends only the transcript to answer your question. Phone actions are off during that conversation.")
@@ -128,10 +128,10 @@ struct VoiceAdvancedRows: View {
 
     var body: some View {
         if let ms = voice.lastTurnMS {
-            LabeledContent { Text(verbatim: "\(ms) ms") } label: { SettingsLabel("Last Answer", systemImage: "timer") }
+            LabeledContent { Text(verbatim: "\(ms) ms") } label: { SettingsLabel("上次回答", systemImage: "timer") }
         }
         if let bridge = voice.bridge, !editingBridge {
-            LabeledContent { Text(bridge.display).font(.footnote.monospaced()) } label: { SettingsLabel("Mac Voice Bridge", systemImage: "macbook") }
+            LabeledContent { Text(bridge.display).font(.footnote.monospaced()) } label: { SettingsLabel("Mac 语音桥接", systemImage: "macbook") }
             Button { bridgeText = bridge.base.absoluteString; bridgeRejected = false; editingBridge = true } label: {
                 SettingsRow(title: "Change Address", symbol: "pencil")
             }
@@ -152,7 +152,7 @@ struct VoiceAdvancedRows: View {
                 Text("Talk with Poki then needs an OpenAI API key, or the address entered again.")
             }
         } else {
-            TextField("Mac voice bridge address", text: $bridgeText)
+            TextField("Mac 语音桥接地址", text: $bridgeText)
                 .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                 .font(.body.monospaced())
                 .onSubmit(saveBridge)

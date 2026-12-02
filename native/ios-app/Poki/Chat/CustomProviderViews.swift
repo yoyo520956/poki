@@ -45,7 +45,7 @@ struct CustomProviderDetail: View {
                         changed.reasoning = value
                         CustomProviders.upsert(changed)
                     })) {
-                        Text("Automatic").tag(Bool?.none)
+                        Text("自动").tag(Bool?.none)
                         Text("On").tag(Bool?.some(true))
                         Text("Off").tag(Bool?.some(false))
                     }
@@ -67,7 +67,7 @@ struct CustomProviderDetail: View {
                     ProviderUseRows(provider: .custom(id))
                 } header: {
                     Group {
-                        Text("Use This Provider For")
+                        Text("将此提供商用于")
                     }
                     .settingsHeader()
                 } footer: {
@@ -150,10 +150,10 @@ struct CustomProviderEditor: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Name, such as Company Gateway", text: $draft.name).autocorrectionDisabled()
+                    TextField("名称，例如公司网关", text: $draft.name).autocorrectionDisabled()
                 } header: {
                     Group {
-     Text("Name") 
+     Text("名称") 
                     }
                     .settingsHeader()
                 }

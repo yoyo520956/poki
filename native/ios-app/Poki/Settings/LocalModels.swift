@@ -63,7 +63,7 @@ struct LocalProviderDetail: View {
                 }
             } header: {
                 Group {
-                    Text("Use This Provider For")
+                    Text("将此提供商用于")
                 }
                 .settingsHeader()
             } footer: {
@@ -136,7 +136,7 @@ struct LocalRecommendation: View {
                 Button {
                     LocalModels.downloadRecommended()
                 } label: {
-                    Text("Download \(LocalModels.recommended.name)")
+                    Text("下载 \(LocalModels.recommended.name)")
                 }
                 .buttonStyle(.bordered)
                 .accessibilityIdentifier("models.local.recommended")
@@ -275,7 +275,7 @@ struct AppleIntelligenceDetail: View {
             Section {
                 LabeledContent("Type", value: LocalModel.apple.name)
                 LabeledContent("Connection", value: AppLocalization.text("On This iPhone"))
-                LabeledContent("Status", value: LocalProviderDetail.appleStatus)
+                LabeledContent("状态", value: LocalProviderDetail.appleStatus)
             } footer: {
                 Group {
                     switch AppleIntelligence.status {
@@ -289,7 +289,7 @@ struct AppleIntelligenceDetail: View {
             }
             if AppleIntelligence.status == .turnedOff {
                 Section {
-                    Button("Open Settings") {
+                    Button("打开“设置”") {
                         if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                     }
                 }

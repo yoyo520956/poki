@@ -58,7 +58,7 @@ struct ActivityPreview: View {
                             Task.detached { for old in Activity<PokiActivityAttributes>.activities { await old.end(nil, dismissalPolicy: .immediate) } }
                         } label: {
                             // The symbol in red with its title, not the list's tint (main #143).
-                            Label("End Live Activity", systemImage: "stop.circle").foregroundStyle(.red)
+                            Label("结束实时活动", systemImage: "stop.circle").foregroundStyle(.red)
                         }
                     }
                 }

@@ -211,9 +211,9 @@ struct ChatView: View {
                 if !busy, let question = chat.countedScrollQuestion {
                     if scrollReplyQuestion == question {
                         HStack {
-                            Label("Replying to Poki", systemImage: "arrowshape.turn.up.left")
+                            Label("正在回复 Poki", systemImage: "arrowshape.turn.up.left")
                             Spacer()
-                            Button("New message") { scrollReplyQuestion = nil }
+                            Button("新消息") { scrollReplyQuestion = nil }
                         }
                         .font(.allo(.footnote))
                     } else {
@@ -221,7 +221,7 @@ struct ChatView: View {
                             scrollReplyQuestion = question
                             writing = true
                         } label: {
-                            Label("Reply to Poki", systemImage: "arrowshape.turn.up.left")
+                            Label("回复 Poki", systemImage: "arrowshape.turn.up.left")
                                 .font(.allo(.footnote))
                         }
                         .accessibilityIdentifier("chat.counted-scroll.reply")
@@ -320,7 +320,7 @@ struct ChatView: View {
         } else if model.preparingPhone {
             HStack(spacing: 8) {
                 ProgressView()
-                Text("Preparing")
+                Text("正在准备")
             }
             .font(.allo(.callout)).padding(8)
             .accessibilityIdentifier("session.preparing")
@@ -825,7 +825,7 @@ struct ChatTranscript<Footer: View>: View {
                 }
                 if !text.isEmpty { MessageBubble(direction: .outgoing, text: text, tail: last) }
                 if last, delivered {
-                    Text("Delivered").font(.allo(.caption2, .medium)).foregroundStyle(Color(.secondaryLabel))
+                    Text("已送达").font(.allo(.caption2, .medium)).foregroundStyle(Color(.secondaryLabel))
                         .padding(.horizontal, 4).padding(.bottom, 4)
                         .transition(.opacity)
                 }
@@ -862,7 +862,7 @@ struct ChatTranscript<Footer: View>: View {
             // Your answer to Poki's question: your bubble, marked as an answer.
             VStack(alignment: .trailing, spacing: 4) {
                 MessageBubble(direction: .outgoing, text: text, tail: isLast(i, poki: false))
-                Text("Answered").font(.caption2.weight(.medium)).foregroundStyle(Color(.secondaryLabel))
+                Text("已回答").font(.caption2.weight(.medium)).foregroundStyle(Color(.secondaryLabel))
                     .padding(.horizontal, 4).padding(.bottom, 8)
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
@@ -1016,10 +1016,10 @@ private struct NewestButton: View {
         }
         .buttonStyle(.plain)
         .glassSurface(in: Circle(), interactive: true)
-        .accessibilityLabel(Text("Newest Messages", tableName: "Chat"))
+        .accessibilityLabel(Text("最新消息", tableName: "Chat"))
         .accessibilityIdentifier("chat.latest")
         .accessibilityShowsLargeContentViewer {
-            Label { Text("Newest Messages", tableName: "Chat") } icon: { Image(systemName: "arrow.down") }
+            Label { Text("最新消息", tableName: "Chat") } icon: { Image(systemName: "arrow.down") }
         }
     }
 }
@@ -1188,9 +1188,9 @@ struct MessageListHeader: View {
                         .frame(width: backSize.side, height: backSize.side).contentShape(.rect)
                 }
                 .buttonStyle(.plain).padding(.leading, 6)
-                .accessibilityLabel(Text("Sessions"))
+                .accessibilityLabel(Text("对话"))
                 .accessibilityShowsLargeContentViewer {
-                    Label("Sessions", systemImage: "chevron.backward")
+                    Label("对话", systemImage: "chevron.backward")
                 }
             }
         }
@@ -1303,7 +1303,7 @@ struct ApprovalNoteCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if note.state == .refused, note.reply {
-                Text("Say yes in the chat to allow it.").font(.allo(.caption)).foregroundStyle(Color(.secondaryLabel))
+                Text("在对话中回复“允许”即可放行。").font(.allo(.caption)).foregroundStyle(Color(.secondaryLabel))
             }
         }
         .padding(.vertical, 10).padding(.horizontal, 13)
@@ -1873,10 +1873,10 @@ struct ComposerInputView: View {
         }
         .buttonStyle(.plain)
         .disabled(!isSettingsPreview && voice.isOn)
-        .accessibilityLabel(Text("Dictate"))
+        .accessibilityLabel(Text("听写"))
         .accessibilityIdentifier("\(controlIdentifierPrefix).dictate")
         .accessibilityShowsLargeContentViewer {
-            Label("Dictate", systemImage: "mic")
+            Label("听写", systemImage: "mic")
         }
     }
 

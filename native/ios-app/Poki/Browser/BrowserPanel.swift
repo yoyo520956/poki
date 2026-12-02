@@ -106,13 +106,13 @@ struct BrowserPanel: View {
 
     private var headerActions: some View {
         HStack(spacing: 8) {
-            Button("Take Over", systemImage: "hand.raised") { browser.takeOver() }
+            Button("手动接管", systemImage: "hand.raised") { browser.takeOver() }
                 .labelStyle(.iconOnly)
                 .buttonStyle(.bordered)
                 .buttonBorderShape(.circle)
-                .accessibilityLabel(Text("Take Over"))
+                .accessibilityLabel(Text("手动接管"))
                 .accessibilityShowsLargeContentViewer {
-                    Label("Take Over", systemImage: "hand.raised")
+                    Label("手动接管", systemImage: "hand.raised")
                 }
             if chat.running {
                 Button("Stop", systemImage: "stop.fill", action: stopTask)
@@ -144,7 +144,7 @@ struct BrowserPanel: View {
         if browser.sheetShown {
             VStack(spacing: 6) {
                 Image(systemName: "hand.raised.fill").font(.alloRounded(.title2)).foregroundStyle(.secondary)
-                Text("You have the page").font(.allo(.subheadline, .medium))
+                Text("手动操作").font(.allo(.subheadline, .medium))
                 Text("Poki waits until you hand it back.").font(.allo(.caption)).foregroundStyle(.secondary)
             }
             .multilineTextAlignment(.center)

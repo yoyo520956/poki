@@ -42,7 +42,7 @@ struct SettingsEntryButton: View {
             .buttonStyle(.plain)
             .glassSurface(in: Circle(), interactive: true)
             .accessibilityLabel(Text("Settings"))
-            .accessibilityValue(needsYou ? Text("Needs your attention") : Text(verbatim: ""))
+            .accessibilityValue(needsYou ? Text("需要你处理") : Text(verbatim: ""))
             .accessibilityIdentifier("threads.settings")
             .accessibilityShowsLargeContentViewer {
                 Label("Settings", systemImage: "gearshape")

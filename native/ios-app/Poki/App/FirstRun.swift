@@ -274,7 +274,7 @@ struct WelcomeHello: View {
                 .accessibilityIdentifier("firstRun.primary")
                 if kind != .firstRun {
                     Button(action: later) {
-                        Text("Not Now").font(.allo(.subheadline, .medium)).foregroundStyle(Color(.label).opacity(0.72))
+                        Text("稍后").font(.allo(.subheadline, .medium)).foregroundStyle(Color(.label).opacity(0.72))
                             .frame(minWidth: 120, minHeight: 44).contentShape(.rect)
                     }
                     .buttonStyle(.plain)

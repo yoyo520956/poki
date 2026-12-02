@@ -24,7 +24,7 @@ struct MentionPicker: View {
         .glassSurface(in: RoundedRectangle(cornerRadius: 22, style: .continuous), fallback: .card)
         .glassAppearing()
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text("Apps and Connectors"))
+        .accessibilityLabel(Text("App 和连接器"))
         .accessibilityAction(.escape, dismiss)
     }
 
@@ -34,7 +34,7 @@ struct MentionPicker: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text(verbatim: match.title).font(.allo(.body)).foregroundStyle(Color(.label)).lineLimit(1)
                 if match.isConnector {
-                    Text("Connector").font(.allo(.caption)).foregroundStyle(Color(.secondaryLabel))
+                    Text("连接器").font(.allo(.caption)).foregroundStyle(Color(.secondaryLabel))
                 }
             }
             Spacer(minLength: 0)

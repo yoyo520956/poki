@@ -91,7 +91,7 @@ struct TalkBar: View {
                   identifier: "composer.talk.mute", action: toggleMute)
             // The send button's blue, in light and dark (the owner, 2026-11-13: not white on black).
             capsule("End", fill: Tint.blue, ink: .white, identifier: "composer.talk.end", action: end)
-                .accessibilityLabel(Text("End Talk"))
+                .accessibilityLabel(Text("结束对话"))
         }
     }
 

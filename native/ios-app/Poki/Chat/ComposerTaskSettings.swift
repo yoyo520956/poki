@@ -109,7 +109,7 @@ struct ComposerTaskSettings: View {
                 .accessibilityIdentifier("composer.approval.\(mode.rawValue)")
             }
         } header: {
-            Text("Approvals")
+            Text("操作确认")
         } footer: {
             Text(ApprovalCopy.alwaysConfirm)
         }

@@ -218,10 +218,10 @@ struct AttachmentStrip: View {
         }
         .buttonStyle(.plain)
         .offset(x: cornerOffset, y: -cornerOffset)
-        .accessibilityLabel(Text("Remove"))
+        .accessibilityLabel(Text("移除"))
         .accessibilityIdentifier("composer.attachment.remove")
         .accessibilityShowsLargeContentViewer {
-            Label("Remove", systemImage: "xmark")
+            Label("移除", systemImage: "xmark")
         }
     }
 }

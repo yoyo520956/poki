@@ -74,7 +74,7 @@ struct MemoryItemRow: View {
             Group {
                 if item.locked {
                     Image(systemName: "lock.fill").font(.allo(.subheadline, .semibold)).foregroundStyle(Color(.label))
-                        .accessibilityLabel(Text("Locked"))
+                        .accessibilityLabel(Text("已锁定"))
                 }
             }
             .frame(width: 18, alignment: .trailing)
@@ -231,7 +231,7 @@ struct UsedIn: View {
                 AppIconView(app: app, size: 20)
                 Text(verbatim: MemoryFormat.appName(app)).font(.allo(.subheadline)).foregroundStyle(Color(.label))
             } else {
-                Text("All Apps").font(.allo(.subheadline)).foregroundStyle(Color(.label))
+                Text("所有 App").font(.allo(.subheadline)).foregroundStyle(Color(.label))
             }
         }
     }
@@ -306,11 +306,11 @@ struct MemoryEditor: View {
                         NavigationLink {
                             MemoryAppPicker(selection: $page.draftApp)
                         } label: {
-                            LabeledContent { UsedIn(app: page.draftApp) } label: { Text("Used in").lineLimit(1) }
+                            LabeledContent { UsedIn(app: page.draftApp) } label: { Text("用在").lineLimit(1) }
                         }
                         .accessibilityIdentifier("memory.usedIn")
                     } else {
-                        LabeledContent { UsedIn(app: page.draftApp) } label: { Text("Used in").lineLimit(1) }
+                        LabeledContent { UsedIn(app: page.draftApp) } label: { Text("用在").lineLimit(1) }
                     }
                     Toggle("Locked", isOn: $page.draftLocked)
                         .accessibilityIdentifier("memory.editor.lock")
@@ -397,7 +397,7 @@ struct MemoryAppPicker: View {
                 if !known.isEmpty {
                     Section { ForEach(known, id: \.self) { row($0) } } header: {
                         Group {
-     Text("With Memories") 
+     Text("包含记忆") 
                         }
                         .settingsHeader()
                     }
@@ -405,7 +405,7 @@ struct MemoryAppPicker: View {
                 if !rest.isEmpty {
                     Section { ForEach(rest, id: \.self) { row($0) } } header: {
                         Group {
-     Text("On This iPhone") 
+     Text("在此 iPhone 上") 
                         }
                         .settingsHeader()
                     }
@@ -413,7 +413,7 @@ struct MemoryAppPicker: View {
             } else {
                 let found = (known + rest).filter { MemoryFormat.appName($0).localizedCaseInsensitiveContains(q) || $0.localizedCaseInsensitiveContains(q) }
                 if found.isEmpty {
-                    Text("No results").foregroundStyle(Color(.secondaryLabel))
+                    Text("无结果").foregroundStyle(Color(.secondaryLabel))
                 } else {
                     ForEach(found, id: \.self) { row($0) }
                 }
@@ -432,13 +432,13 @@ struct MemoryAppPicker: View {
             HStack(spacing: 12) {
                 if let app { AppIconView(app: app, size: 29) } else { AboutTile(size: 29) }
                 Group {
-                    if let app { Text(verbatim: MemoryFormat.appName(app)) } else { Text("All Apps") }
+                    if let app { Text(verbatim: MemoryFormat.appName(app)) } else { Text("所有 App") }
                 }
                 .foregroundStyle(Color(.label))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if selection?.lowercased() == app?.lowercased() {
                     Image(systemName: "checkmark").font(.allo(.body, .semibold)).foregroundStyle(Tint.blueText)
-                        .accessibilityLabel(Text("Selected"))
+                        .accessibilityLabel(Text("已选择"))
                 }
             }
         }
@@ -497,7 +497,7 @@ struct MemoryPageCard: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                         if item.locked {
                             Image(systemName: "lock.fill").font(.allo(.caption, .semibold)).foregroundStyle(Color(.secondaryLabel))
-                                .accessibilityLabel(Text("Locked"))
+                                .accessibilityLabel(Text("已锁定"))
                         }
                     }
                     .contentShape(.rect)
@@ -531,7 +531,7 @@ struct MemoryPageEditor: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("One thing to remember on each line", text: $text, axis: .vertical)
+                    TextField("每行写一件要记住的事", text: $text, axis: .vertical)
                         .lineLimit(6...30)
                         .focused($focused)
                         .accessibilityIdentifier("memory.pageEditor")
@@ -554,7 +554,7 @@ struct MemoryPageEditor: View {
                     .settingsFooter()
                 }
             }
-            .navigationTitle(app.map { Text(verbatim: MemoryFormat.appName($0)) } ?? Text("About You"))
+            .navigationTitle(app.map { Text(verbatim: MemoryFormat.appName($0)) } ?? Text("关于你"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -616,7 +616,7 @@ struct MemoryChatRow: View {
         } label: {
             HStack(spacing: 10) {
                 Image(systemName: "bubble.left").font(.system(size: 16, weight: .semibold))
-                Text("Tell Poki in Chat").font(.allo(.body))
+                Text("在聊天里告诉 Poki").font(.allo(.body))
             }
             .foregroundStyle(Tint.blueText)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -734,15 +734,15 @@ struct MemoryChangeRow: View {
             .foregroundStyle(change.action == .forgot && !change.undone ? Color(.secondaryLabel) : Color(.label))
             .lineLimit(full ? nil : 2)
         if let previous = change.previous {
-            Text("Before: \(previous)").font(.allo(.footnote)).foregroundStyle(Color(.secondaryLabel)).lineLimit(full ? nil : 1)
+            Text("原来：\(previous)").font(.allo(.footnote)).foregroundStyle(Color(.secondaryLabel)).lineLimit(full ? nil : 1)
         }
     }
 
     @ViewBuilder private var undo: some View {
         if change.undone {
-            Text("Undone").font(.allo(.subheadline)).foregroundStyle(Color(.secondaryLabel))
+            Text("已撤销").font(.allo(.subheadline)).foregroundStyle(Color(.secondaryLabel))
         } else if change.canUndo {
-            Button("Undo") { withAnimation { library.undo(change) } }
+            Button("撤销") { withAnimation { library.undo(change) } }
                 .font(.allo(.subheadline, .semibold)).foregroundStyle(Tint.blueText).buttonStyle(.borderless)
                 .accessibilityIdentifier("memory.change.undo")
         }
@@ -798,7 +798,7 @@ struct MemoryUndoToast: View {
         Group {
             if let change = library.lastForgotten {
                 HStack(spacing: 10) {
-                    Text("Forgot “\(change.item.text)”").font(.allo(.subheadline)).foregroundStyle(Color(.label)).lineLimit(1)
+                    Text("已忘记「\(change.item.text)」").font(.allo(.subheadline)).foregroundStyle(Color(.label)).lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Button {
                         withAnimation(.spring(response: 0.38, dampingFraction: 0.9)) { library.undo(change) }
@@ -810,7 +810,7 @@ struct MemoryUndoToast: View {
                                     .rotationEffect(.degrees(-90))
                             }
                             .frame(width: 17, height: 17)
-                            Text("Undo").font(.allo(.subheadline, .semibold)).foregroundStyle(Tint.blueText)
+                            Text("撤销").font(.allo(.subheadline, .semibold)).foregroundStyle(Tint.blueText)
                         }
                         .padding(.leading, 9).padding(.trailing, 12).frame(minHeight: 38)
                         .background(Color(.tertiarySystemFill), in: .capsule)

@@ -184,7 +184,7 @@ struct BearCustomizationView: View {
     private var categoryPicker: some View {
         Group {
             if typeSize.isAccessibilitySize {
-                Picker("Outfit categories", selection: Binding(
+                Picker("装扮分类", selection: Binding(
                     get: { tab },
                     set: { next in
                         if reduceMotion { tab = next }
@@ -294,7 +294,7 @@ private struct BearWardrobeTabs: View {
         .background(.fill.tertiary, in: Capsule())
         .clipShape(Capsule())
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text("Outfit categories"))
+        .accessibilityLabel(Text("装扮分类"))
         .accessibilityIdentifier("wardrobe.pieces")
     }
 
@@ -433,7 +433,7 @@ private struct BearPieceColors: View {
             Button {
                 wardrobe[colors: slot] = BearOutfitColors()
             } label: {
-                Text("Reset Colors")
+                Text("恢复默认配色")
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .padding(.horizontal, 12)
                     .contentShape(.rect)

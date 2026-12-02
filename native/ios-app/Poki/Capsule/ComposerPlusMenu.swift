@@ -46,11 +46,11 @@ struct ComposerPlusMenu: View {
         let iconShape = RoundedRectangle(cornerRadius: iconSize * 0.225, style: .continuous)
         return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text("Frequent Apps")
+                Text("常用应用")
                     .font(.allo(.caption, .semibold))
                     .foregroundStyle(Color(.label).opacity(0.78))
                 Spacer(minLength: 4)
-                Text("Tap to insert")
+                Text("轻点直接填入")
                     .font(.allo(.caption2, .medium))
                     .foregroundStyle(Color(.secondaryLabel))
             }
@@ -94,7 +94,7 @@ struct ComposerPlusMenu: View {
                                     .foregroundStyle(Color(.label).opacity(0.92))
                             }
                             .frame(width: iconSize, height: iconSize)
-                        Text("More")
+                        Text("更多")
                             .font(.system(size: 11, weight: .medium))
                             .foregroundStyle(Color(.label).opacity(0.92))
                             .lineLimit(1)
@@ -103,7 +103,7 @@ struct ComposerPlusMenu: View {
                     .contentShape(.rect)
                 }
                 .buttonStyle(PlusQuickTileStyle(scheme: scheme))
-                .accessibilityLabel(Text("More Apps"))
+                .accessibilityLabel(Text("更多应用"))
                 .accessibilityIdentifier("composer.plus.more")
             }
             .padding(.horizontal, 10)

@@ -10,7 +10,7 @@ struct PokiMenuTip: Tip {
     /// A welcome is up at this launch: the tip waits under it rather than floating over it.
     @Parameter(.transient) static var welcomeUp: Bool = false
 
-    var title: Text { Text("Tap Poki") }
+    var title: Text { Text("轻点 Poki") }
     var message: Text? { Text("Choose a model and how Poki asks before acting") }
     var image: Image? { Image(systemName: "hand.tap") }
 

@@ -13,7 +13,7 @@ struct AutoUnlockSection: View {
             .accessibilityIdentifier("autoUnlock.toggle")
             .disabled(!canEnable && !setting.enabled)
             if canEnable && setting.enabled {
-                Button("Update Passcode") { askThenShowForm() }
+                Button("更新密码") { askThenShowForm() }
             }
             if setting.deletionFailed {
                 Button("Delete Saved Passcode", role: .destructive) { change(false) }
@@ -72,7 +72,7 @@ struct AutoUnlockPasscodeForm: View {
                     Text("Enter your iPhone passcode as you type it on the lock screen, numbers or letters. Poki uses it only there.")
                 }
             }
-            .navigationTitle("Automatic Unlock")
+            .navigationTitle("自动解锁")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }

@@ -106,7 +106,7 @@ struct ShortcutEditor: View {
             Text("Edit Shortcut").font(.allo(.headline)).foregroundStyle(Color(.label))
                 .accessibilityAddTraits(.isHeader)
             VStack(spacing: 0) {
-                TextField("What Poki should do", text: $sentence, axis: .vertical)
+                TextField("让 Poki 做什么", text: $sentence, axis: .vertical)
                     .lineLimit(1...3)
                     .submitLabel(.done)
                     .focused($writing)

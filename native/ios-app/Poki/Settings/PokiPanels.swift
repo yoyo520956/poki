@@ -52,7 +52,7 @@ struct PokiAskBar: View {
                         .frame(width: 32, height: 32).contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(Text("Ask Poki"))
+                .accessibilityLabel(Text("问 Poki"))
                 .accessibilityIdentifier("panel.ask.send")
             }
         }

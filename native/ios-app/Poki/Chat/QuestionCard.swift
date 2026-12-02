@@ -28,13 +28,13 @@ struct QuestionCard: View {
                     }
                     if question.other {
                         Button(action: other) {
-                            Label("Other answer", systemImage: "pencil")
+                            Label("其他回答", systemImage: "pencil")
                                 .font(.subheadline.weight(.medium))
                                 .foregroundStyle(Color(.secondaryLabel))
                                 .padding(.horizontal, 18).frame(minHeight: 34)
                         }
                         .buttonStyle(.plain)
-                        .accessibilityHint(Text("Type an answer in the message field"))
+                        .accessibilityHint(Text("在输入框中输入回答"))
                     }
                 }
                 // At the accessibility sizes the options take the row, so their words wrap instead of
@@ -110,7 +110,7 @@ private struct OptionButton: View {
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(option.label))
-        .accessibilityValue(suggested ? Text("Suggested") : Text(verbatim: ""))
+        .accessibilityValue(suggested ? Text("推荐") : Text(verbatim: ""))
         .accessibilityAddTraits(.isButton)
         .task(id: app) { if let app, icon == nil { await AppIconStore.shared.load(app) } }
     }
@@ -118,7 +118,7 @@ private struct OptionButton: View {
     private static let shape = RoundedRectangle(cornerRadius: 23, style: .continuous)
 
     private var tag: some View {
-        Text("Suggested")
+        Text("推荐")
             .font(.caption.weight(.medium))
             .padding(.horizontal, 9).frame(minHeight: 24)
             .background(.white.opacity(0.2), in: .capsule)

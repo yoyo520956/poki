@@ -191,7 +191,7 @@ struct PokiFlight: View {
                             Color.clear.frame(width: side, height: side).contentShape(.circle)
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel(Text("Customize Poki"))
+                        .accessibilityLabel(Text("自定义 Poki"))
                         .accessibilityIdentifier("chat.header.avatar")
                     }
                 }
@@ -302,10 +302,10 @@ struct ChatTopBar: View {
                     Button(action: openThreads) { glyph("line.3.horizontal") }
                         .buttonStyle(.plain)
                         .glassSurface(in: Circle(), interactive: true)
-                        .accessibilityLabel(Text("Conversations"))
+                        .accessibilityLabel(Text("对话"))
                         .accessibilityIdentifier("chat.threads")
                         .accessibilityShowsLargeContentViewer {
-                            Label("Conversations", systemImage: "line.3.horizontal")
+                            Label("对话", systemImage: "line.3.horizontal")
                         }
                 }
                 Spacer(minLength: 8)
@@ -319,10 +319,10 @@ struct ChatTopBar: View {
                 .glassSurface(in: Circle(), interactive: !busy)
                 .allowsHitTesting(!busy)
                 .sensoryFeedback(.impact(weight: .light), trigger: homeTaps)
-                .accessibilityLabel(Text("New Conversation"))
+                .accessibilityLabel(Text("新对话"))
                 .accessibilityIdentifier("home.newChat")
                 .accessibilityShowsLargeContentViewer {
-                    Label("New Conversation", systemImage: "square.and.pencil")
+                    Label("新对话", systemImage: "square.and.pencil")
                 }
             }
             .padding(.top, (sizes.avatar - sizes.button) / 2)
@@ -357,7 +357,7 @@ struct UpdatePill: View {
         Button(action: open) {
             HStack(spacing: 6) {
                 Image(systemName: "arrow.down.circle.fill").foregroundStyle(Tint.blue)
-                Text("Update Available").foregroundStyle(Color(.label))
+                Text("有可用更新").foregroundStyle(Color(.label))
             }
             .font(.allo(.subheadline, .medium))
             .fixedSize(horizontal: false, vertical: true)
@@ -723,10 +723,10 @@ private struct ShortcutPill: View {
         .simultaneousGesture(LongPressGesture(minimumDuration: 0.4).onEnded { _ in hold(place.frame) })
         .livePillGlass()
         .accessibilityLabel(Text(verbatim: [idea.appName, idea.text].filter { !$0.isEmpty }.joined(separator: ", ")))
-        .accessibilityHint(Text("Puts this in the message field"))
+        .accessibilityHint(Text("填入输入框"))
         // What the menu offers, for VoiceOver, which has no long press.
         .accessibilityAction(named: Text("Edit"), edit)
-        .accessibilityAction(named: Text("Forget"), forget)
+        .accessibilityAction(named: Text("忘记"), forget)
         .accessibilityIdentifier("home.idea." + (idea.app.isEmpty ? idea.icon ?? "poki" : idea.app))
     }
 }
