@@ -143,6 +143,15 @@ final class CustomEndpointClient: ProviderHTTPClient, @unchecked Sendable {
                 .secureConnectionFailed, .notConnectedToInternet].contains(code)
     }
 
+    /// One long answer should not be cut off by a sixty-second default: a phone in the background
+    /// gets a short window, and a free address is often slow. The request's own timeout wins if it
+    /// is already longer.
+    private static func widenedTimeout(_ request: URLRequest) -> URLRequest {
+        var updated = request
+        if updated.timeoutInterval < 150 { updated.timeoutInterval = 150 }
+        return updated
+    }
+
     /// What the address answered to the last request, or nil before the first.
     var seen: Seen? { lock.withLock { last } }
 
@@ -205,6 +214,7 @@ final class CustomEndpointClient: ProviderHTTPClient, @unchecked Sendable {
     }
 
     func send(_ request: URLRequest, timeoutPolicy: ProviderHTTPTimeoutPolicy) async throws -> ProviderHTTPResponse {
+        let request = Self.widenedTimeout(request)
         let pool = self.pool
         let picks = pool?.keyPicks ?? []
         let providerID = pool?.id
@@ -243,6 +253,10 @@ final class CustomEndpointClient: ProviderHTTPClient, @unchecked Sendable {
                     attempts.append(Attempt(request: Self.scopedForDestination(next), pick: nil))
                 }
             }
+            // One key and no other address to move to: a timeout or a dropped connection gets the
+            // very same request one more chance — a phone in the background, a weak signal and a
+            // slow free address all recover on a second try, and the task does not die on one of them.
+            attempts.append(Attempt(request: attempts[0].request, pick: nil))
         }
         let queueDeadline = Date().timeIntervalSince1970 + (paced ? routing.maxQueueSeconds : 0)
         var waitedBefore = 0.0
