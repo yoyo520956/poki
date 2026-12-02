@@ -97,7 +97,10 @@ public struct Foreground: Equatable, Sendable {
     }
 }
 
-public struct ScreenSize: Equatable, Sendable { public var width, height: Double }
+public struct ScreenSize: Equatable, Sendable {
+    public var width, height: Double
+    public init(width: Double, height: Double) { self.width = width; self.height = height }
+}
 
 struct ScreenshotCompanion: Sendable {
     let identity: String
