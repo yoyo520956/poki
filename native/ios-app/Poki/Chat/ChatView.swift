@@ -232,6 +232,7 @@ struct ChatView: View {
                                   answering: chat.waitingQuestion?.other == true,
                                   waitingForAnswer: chat.waitingQuestion != nil,
                                   progress: progress, restarts: restarts, conversationID: chat.sessionID,
+                                  watchdog: chat.watchdog,
                                   send: { text, attachments in
                                       let reply = scrollReplyQuestion == chat.countedScrollQuestion ? scrollReplyQuestion : nil
                                       scrollReplyQuestion = nil
@@ -1425,6 +1426,10 @@ struct ComposerInputView: View {
     @State private var showModelSetupAfterDismiss = false
     /// Leave conversation context above a long voice notice; its content remains scrollable.
     var noticeHeight: CGFloat = 360
+    /// The goal guard of this conversation, when there is one: its button opens its sheet, and the
+    /// chat says on every nudge while it is on (TaskWatchdog).
+    var watchdog: TaskWatchdog? = nil
+    @State private var watchdogSheet = false
     @State private var voiceContentHeight: CGFloat = 0
     @State private var dictation = FieldDictation()
     /// Talk with Poki was asked for with no voice key: the field says so, in its own place.
@@ -1565,6 +1570,7 @@ struct ComposerInputView: View {
                     .frame(height: min(voiceContentHeight, noticeHeight))
                     .transition(.blurReplace)
                 } else {
+                    if watchdog?.armed == true { watchdogStatus }
                     ComposerLayout(expansion: expanded ? 1 : 0, spacing: controlSpacing) {
                         plus
                         // An app's name in the message shows as its capsule (ESP-377); the text itself stays plain.
@@ -1601,6 +1607,7 @@ struct ComposerInputView: View {
                             .accessibilitySortPriority(1)
                         HStack(spacing: 4) {
                             if dictation.on { dictating } else if dictationButton, !running { microphone }
+                            if watchdog != nil, !isSettingsPreview { watchdogButton }
                             mainButton
                         }
                         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
@@ -2105,6 +2112,48 @@ struct ComposerInputView: View {
     /// One button: talk when the field is empty, send when it has words, stop while a task runs. Poki's
     /// blue while it is yours to press for Poki; ink while it stops a task, with the task's progress
     /// as a ring around it.
+    /// The goal guard's own button: the timer, filled in while the guard is on. Its sheet sets the
+    /// goal that ends it, the words every nudge sends, and how often it sends them.
+    private var watchdogButton: some View {
+        Button {
+            guard !isSettingsPreview else { previewTaps += 1; return }
+            watchdogSheet = true
+        } label: {
+            Image(systemName: watchdog?.armed == true ? "timer.circle.fill" : "timer")
+                .font(.allo(.body, .semibold))
+                .foregroundStyle(watchdog?.armed == true ? Color.white : Color(.label))
+                .frame(width: buttonDiameter, height: buttonDiameter)
+                .background(watchdog?.armed == true ? Tint.blue : Color(.label).opacity(scheme == .dark ? 0.16 : 0.12), in: .circle)
+                .frame(width: buttonHitSide, height: buttonHitSide)
+                .contentShape(.interaction, Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(watchdog?.armed == true ? "目标守护中" : "目标守护"))
+        .accessibilityIdentifier("\(controlIdentifierPrefix).watchdog")
+        .sheet(isPresented: $watchdogSheet) {
+            if let watchdog { WatchdogSheet(watchdog: watchdog).presentationDetents([.medium, .large]) }
+        }
+    }
+
+    /// What the goal guard is doing, above the message field: its interval, how many nudges it has
+    /// sent, and the only way it stops before the goal is met — the owner, by hand.
+    @ViewBuilder private var watchdogStatus: some View {
+        if let watchdog {
+            HStack(spacing: 6) {
+                Image(systemName: "timer.circle.fill").foregroundStyle(Tint.blue)
+                Text("目标守护中：每 \(Int(watchdog.interval)) 秒催一次，已催 \(watchdog.ticks) 次")
+                    .font(.caption).lineLimit(1)
+                Spacer(minLength: 4)
+                Button { watchdog.disarm() } label: {
+                    Text("停止守护").font(.caption.weight(.semibold)).foregroundStyle(Tint.blue)
+                }
+            }
+            .padding(.horizontal, 14).padding(.vertical, 6)
+            .background(Tint.blue.opacity(0.12), in: .capsule)
+            .padding(.bottom, 6)
+        }
+    }
+
     private var mainButton: some View {
         // While a question waits, words in the field send it as the answer; empty, the button stops.
         let running = self.running && !(answering && hasText)
@@ -2342,5 +2391,67 @@ struct MentionFloatLayer: View {
             .animation(.snappy(duration: 0.2), value: float?.ids)
         }
         .ignoresSafeArea()
+    }
+}
+
+/// The goal guard's own settings: the goal that ends it, the words every nudge sends, and how
+/// often it sends them. Without a goal the guard does not start — the owner is the only other
+/// thing that stops it, and an empty goal would never be met.
+struct WatchdogSheet: View {
+    @Bindable var watchdog: TaskWatchdog
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var goal = ""
+    @State private var keepAlive = "继续，任务还没完成，接着干，不要停下来。"
+    @State private var interval: Double = TaskWatchdog.intervalChoices[0]
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("比如：把相册里上周的照片全部加上滤镜", text: $goal, axis: .vertical)
+                        .lineLimit(1...4)
+                } header: {
+                    Text("目标任务")
+                } footer: {
+                    Text("达成目标，AI 会在回复开头写【目标完成】，守护自动停；没达成就一直催，不会自己停。")
+                }
+                Section {
+                    TextField("每次催续发给 AI 的话", text: $keepAlive, axis: .vertical)
+                        .lineLimit(1...3)
+                } header: {
+                    Text("催续消息")
+                }
+                Section {
+                    Picker("催续间隔", selection: $interval) {
+                        ForEach(TaskWatchdog.intervalChoices, id: \.self) { seconds in
+                            Text("每 \(Int(seconds)) 秒").tag(seconds)
+                        }
+                    }
+                } header: {
+                    Text("多快催一次")
+                } footer: {
+                    Text("每秒催一次最紧，适合一刻都不能停的任务；任务大时别太密，给 AI 留出干活时间。")
+                }
+                Section {
+                    Button {
+                        watchdog.arm(goal: goal, keepAlive: keepAlive, interval: interval)
+                        dismiss()
+                    } label: {
+                        Text("开始守护").frame(maxWidth: .infinity)
+                    }
+                    .disabled(goal.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                } footer: {
+                    Text("守护只在这个对话里生效。要它提前停，点输入框上面的「停止守护」，或按停止键结束当前任务。")
+                }
+            }
+            .navigationTitle("目标守护")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消") { dismiss() }
+                }
+            }
+        }
     }
 }

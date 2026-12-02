@@ -304,7 +304,23 @@ final class ChatModel {
     private(set) var entries: [ChatEntry] = [] { didSet { persist() } }
     /// The browser card that shows the live page: the one this conversation's latest browsing task added.
     private(set) var liveBrowser: UUID?
-    private(set) var running = false
+    private(set) var running = false {
+        didSet {
+            // A run that ended on its own (the owner stopping it goes through stop(), which turns the
+            // guard off by hand): the goal guard reads the answer and keeps the task going.
+            if oldValue, !running, kind == .poki, !stopAsked {
+                watchdog.turnDidEnd(lastAnswer: lastPokiAnswer)
+            }
+        }
+    }
+    /// The goal guard on this conversation: while its goal is not met, it sends the chat another
+    /// message on an interval so a task that would stop halfway goes on (TaskWatchdog).
+    var watchdog = TaskWatchdog()
+    /// The text of this conversation's last answer from Poki, for the goal guard's done marker.
+    private var lastPokiAnswer: String? {
+        guard let last = entries.last, case .poki(let text) = last.kind else { return nil }
+        return text
+    }
     /// The model has the turn: nothing from it yet since the owner's message or the last tool answer
     /// (the chat shows the typing bubble).
     private(set) var awaitingModel = false
@@ -402,6 +418,10 @@ final class ChatModel {
         self.requester = requester
         app.addShellObserver { [weak self] event in self?.observe(event) }
         app.addApprovalObserver { [weak self] id in self?.waitsForOwner(id) }
+        watchdog.bind(isBusy: { [weak self] in self?.running ?? false },
+                      isWaitingForOwner: { [weak self] in self?.waitingQuestion != nil },
+                      send: { [weak self] text in self?.send(text) },
+                      note: { [weak self] line in self?.add(.poki(line)) })
         if kind == .handoff { return }
         app.addApprovalModeObserver { [weak self] in self?.approvalsChanged() }
         app.addStopAskingObserver { [weak self] in self?.approvalsStopped() }
@@ -1409,6 +1429,8 @@ final class ChatModel {
     func stop() {
         if isDemo { stopDemo(); return }
         guard running else { return }
+        // The owner ends the run: the goal guard ends with it.
+        watchdog.disarm()
         stopAsked = true
         waitingForSplitView = false
         loop?.stop()
