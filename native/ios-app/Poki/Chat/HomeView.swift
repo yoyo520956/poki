@@ -312,6 +312,8 @@ struct ChatTopBar: View {
                         }
                 }
                 Spacer(minLength: 8)
+                TapChip(active: busy)
+                    .glassSurface(in: Circle(), interactive: false)
                 WatchdogBarButton(armed: chat.watchdog.armed) { watchdogSheet = true }
                     .glassSurface(in: Circle(), interactive: true)
                 Button {

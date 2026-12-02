@@ -99,6 +99,9 @@ final class InProcessWDA: HTTPTransport, @unchecked Sendable {
     let usesDynamicScreenSize = true
     let supportsPaneSelection = true
     private let readGeometry = OSAllocatedUnfairLock<(display: PKDisplayGeometry, pane: CGRect)?>(initialState: nil)
+    /// The last tap sent through this process: its point on the screen, the viewport it was read
+    /// from, the screen's bounds and when — for the owner's screenshot to mark it with a ring.
+    private let lastTap = OSAllocatedUnfairLock<(point: CGPoint, viewport: CGRect, bounds: CGSize, at: TimeInterval)?>(initialState: nil)
     private var routes: [String: Route] = [:]
     /// The focused field from the latest `/element/active`, for the value and frame asked right after.
     private var focused: [AnyHashable: Any]?
@@ -310,6 +313,7 @@ final class InProcessWDA: HTTPTransport, @unchecked Sendable {
             "POST /wda/homescreen": { [unowned self] _, _ in try self.done(self.native.press("home")) },
             "POST /wda/lock": { [unowned self] _, _ in try self.done(self.native.press("lock")) },
             "POST /wda/pressButton": { [unowned self] body, _ in try self.done(self.native.press(body?["name"]?.string ?? "")) },
+            "POST /wda/hideKeyboard": { [unowned self] _, _ in try self.done(self.native.press("escape")) },
             "POST /wda/apps/launch": { [unowned self] body, _ in try self.done(self.native.app(try Self.bundle(body), action: "launch")) },
             "POST /wda/apps/activate": { [unowned self] body, _ in try self.done(self.native.app(try Self.bundle(body), action: "activate")) },
             "POST /wda/apps/terminate": { [unowned self] body, _ in try self.done(self.native.app(try Self.bundle(body), action: "terminate")) },
@@ -391,6 +395,25 @@ final class InProcessWDA: HTTPTransport, @unchecked Sendable {
                 }
                 return (200, (["value": value] as JSON).data())
             }
+            // The owner's view of the same read: the tap's ring already drawn, for the chip on the
+            // top bar. The agent's /screenshot above is untouched.
+            if key == "GET /screenshot/owner" {
+                var code: NSString?
+                var observation: NSDictionary?
+                guard let png = native.screenshot(&code, refreshViewport: refreshViewport, observation: &observation) else {
+                    throw Refusal("unable to capture screen", "no screenshot: \(code ?? "unknown")")
+                }
+                var data = png
+                if let tap = lastTap.withLock({ $0 }) { _ = TapRing.mark(png: &data, last: tap) }
+                let image = JSON.string(data.base64EncodedString())
+                let value: JSON
+                if let companion = observation as? [String: String] {
+                    value = ["image": image, "companion": .object(companion.mapValues(JSON.string))]
+                } else {
+                    value = image
+                }
+                return (200, (["value": value] as JSON).data())
+            }
             guard let route else { return refused(404, "unknown command", "not answered in-process: \(key)") }
             return (200, (["value": try route(body, element)] as JSON).data())
         } catch let r as Refusal {
@@ -459,6 +482,11 @@ final class InProcessWDA: HTTPTransport, @unchecked Sendable {
             } else if !fingers.allSatisfy({ $0.allSatisfy { local.contains($0.0) } }) {
                 throw Refusal("invalid argument", "the gesture would leave the target pane; use points inside its screenshot")
             }
+        }
+        // The owner's view of the screen keeps this tap: the first finger's point on the screen,
+        // its viewport and the screen's bounds, to mark the next owner screenshot with a ring.
+        if let first = fingers.first?.first?.0 {
+            lastTap.withLock { $0 = (point: CGPoint(x: first.x + shift.x, y: first.y + shift.y), viewport: viewport, bounds: geometry.bounds.size, at: ProcessInfo.processInfo.systemUptime) }
         }
         let paths = fingers.map { $0.map { PKTouchPoint.at(CGPoint(x: $0.0.x + shift.x, y: $0.0.y + shift.y), offset: $0.1) } }
         let longest = fingers.compactMap { $0.last?.1 }.max() ?? 0

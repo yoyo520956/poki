@@ -387,6 +387,9 @@ final class AppModel {
         return (result.text, result.isError)
     }
 
+    /// The owner's view of the screen the agent last tapped, for the top bar's ringed thumbnail.
+    func ownerShot() async -> Data? { await core.ownerShot() }
+
     /// The same call with its picture, for the gym scorecard (the Debug probe's `gym` mode).
     func phoneToolWithPicture(_ name: String, arguments: String) async -> PokiCore.ToolAnswer {
         await core.callTool(name, arguments: arguments)
