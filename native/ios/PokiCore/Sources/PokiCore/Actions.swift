@@ -314,8 +314,11 @@ extension Computer {
             return (runEndedOnARead ? "run_read" : "run", text)
         case .tap:
             let p = try point(spec)
-            try await tap(p, within: frame(of: spec))
-            return ("tap", "tap \(describe(action))\(offCentre(spec, p))\(fillsScreen(spec, p))\(container(spec))")
+            let within = frame(of: spec)
+            try await tap(p, within: within)
+            let fresh = await FreshReadGuarantee.note(after: "tap", computer: self, until: until)
+            let retry = await TouchFallback.check(spec, at: p, within: within, computer: self, until: until)
+            return ("tap", "tap \(describe(action))\(offCentre(spec, p))\(fillsScreen(spec, p))\(container(spec))\(fresh)\(retry.isEmpty ? "" : "; \(retry)")")
         case .type:
             guard let text = spec.text else { throw ActionFailure(message: "type takes the text to type", delivery: .notSent) }
             let via = action["via"]?.string == "paste" ? "pasted" : "typed"
@@ -411,7 +414,8 @@ extension Computer {
             } else {
                 try await gesture(path, seconds: ms / 1000, hold: hold / 1000, rest: 0.15, until: until)
             }
-            return ("drag", "drag from [\(Int(from.x)), \(Int(from.y))] to [\(Int(to.x)), \(Int(to.y))] in \(Int(ms)) ms\(hold > 0 ? " after holding \(Int(hold)) ms" : "")")
+            let fresh = await FreshReadGuarantee.note(after: "drag", computer: self, until: until)
+            return ("drag", "drag from [\(Int(from.x)), \(Int(from.y))] to [\(Int(to.x)), \(Int(to.y))] in \(Int(ms)) ms\(hold > 0 ? " after holding \(Int(hold)) ms" : "")\(fresh)")
         case .adjust:
             return ("adjust", try await adjust(spec, until: until))
         case .pinch:

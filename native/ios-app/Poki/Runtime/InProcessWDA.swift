@@ -204,9 +204,10 @@ final class InProcessWDA: HTTPTransport, @unchecked Sendable {
                 guard let xml = self.native.sourceXML(nil, maxDepth: self.maxDepth, maxChildren: self.maxChildren, code: &code) else {
                     throw Refusal("unknown error", "no element tree: \(code ?? "unknown")")
                 }
+                let geometry = self.native.displayGeometry()
                 let viewport = self.native.viewport
-                let screen = ScreenSize(width: (viewport.isNull ? self.native.displayGeometry().bounds.size : viewport.size).width,
-                                        height: (viewport.isNull ? self.native.displayGeometry().bounds.size : viewport.size).height)
+                let box = viewport.isNull ? geometry.bounds.size : viewport.size
+                let screen = ScreenSize(width: box.width, height: box.height)
                 guard let hit = ElementHit.hit(label: label, identifier: identifier, in: xml, screen: screen) else {
                     throw Refusal("no such element", "no element named \"\(identifier.isEmpty ? label : identifier)\" is on the screen now")
                 }

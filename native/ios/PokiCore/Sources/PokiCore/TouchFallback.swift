@@ -6,8 +6,8 @@ import Foundation
 /// at the point the earlier read measured. Nothing is retried when the picture cannot be judged, and
 /// nothing is retried when a whole page came in (that tap worked).
 ///
-/// Only for a tap that named an element: a tap at [x, y] is the model's own point, and the answer it
-/// needs is the verdict, not a second tap.
+/// Only for a tap that named an element: a tap at [x, y] is the model's own point, and what it needs
+/// is the verdict, not a second tap.
 struct TouchFallback {
     /// Two screenshots, one tree read and one tap: the rest of the call still has to read the
     /// screen, so this only runs when there is this much time left.
@@ -31,25 +31,35 @@ struct TouchFallback {
         // A page coming in is the tap working: a retry would only do it twice. The same for a change
         // nowhere near the element — that was something else, and this call's time is not spent on it.
         guard verdict.share < 0.5, let window = verdict.window, near(window, frame) else { return verdict.note }
-        let aim = await retry(element, of: verdict, at: point, computer: computer, size: size, until: until)
-        return "\(verdict.note); \(aim)"
+        let retry = await retry(element, of: verdict, at: point, computer: computer, size: size, until: until)
+        return "\(verdict.note); \(retry)"
     }
 
-    /// One more tap, at the point the element is at now.
+    /// One more tap, at the point the element is at now. The in-process path does the lookup and the
+    /// tap in one request; WebDriverAgent has no such route, so the lookup is done here and its
+    /// point tapped.
     private static func retry(_ element: Element, of verdict: TapVerifier.Result, at point: (x: Double, y: Double),
                               computer: Computer, size: ScreenSize, until: Double) async -> String {
+        let label = element.label ?? "", identifier = element.identifier ?? ""
+        let sent = min(3, max(0.5, until - now()))
+        if !label.isEmpty || !identifier.isEmpty {
+            do {
+                _ = try await computer.runner.input("/poki/element-hit", ["label": .string(label), "identifier": .string(identifier)], timeout: sent)
+                return "the element was found again on the screen now and tapped there (the first tap was \(Int(verdict.offset.rounded())) points off)"
+            } catch let e as RunnerError where e.code == "unknown command" || e.code == "unknown method" {
+                // No element route on this runner: the lookup happens here instead.
+            } catch {
+                return "the second tap was not sent (\(error))"
+            }
+        }
         let budget = min(1.2, max(0.2, until - now() - 0.8))
         let elements = (try? await computer.runner.tree(timeout: budget, format: computer.config.treeFormat))?.elements ?? []
-        let found = ElementHit.hit(elements: elements, label: element.label ?? "", identifier: element.identifier ?? "", screen: size)
+        let found = ElementHit.hit(elements: elements, label: label, identifier: identifier, screen: size)
         let target = found?.point ?? verdict.preferred ?? point
-        let aim: String
-        if let found {
-            aim = "the element was found again at [\(Int(found.point.x)), \(Int(found.point.y))] and tapped there"
-        } else {
-            aim = "the element could not be found again, so [\(Int(target.x)), \(Int(target.y))] was tapped"
-        }
+        let aim = found.map { "the element was found again at [\(Int($0.point.x)), \(Int($0.point.y))] and tapped there" }
+            ?? "the element could not be found again, so [\(Int(target.x)), \(Int(target.y))] was tapped"
         do {
-            _ = try await computer.runner.input("/wda/tap", ["x": .number(target.x), "y": .number(target.y)], timeout: min(3, max(0.5, until - now())))
+            _ = try await computer.runner.input("/wda/tap", ["x": .number(target.x), "y": .number(target.y)], timeout: sent)
             return "\(aim) (the first tap was \(Int(verdict.offset.rounded())) points off)"
         } catch {
             return "the second tap was not sent (\(error))"

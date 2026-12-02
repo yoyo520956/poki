@@ -518,8 +518,15 @@ final class Computer: @unchecked Sendable {
             jpeg = stale
             notes.append("the screenshot is the one of the read before, \(Int((now() - at).rounded())) s old (no newer one came); the elements, when read, are current")
         }
+        // The words on the picture, on the path that already has a tree: a line of where they are, so
+        // a tap can be aimed at text the tree does not carry. Skipped where the read above already
+        // read the picture's text into the listing (a collapsed element, or no tree at all).
+        let textWasReadIntoTheListing = pictureOnly || (!collapsed.isEmpty && (full || emptyWeb))
+        let textMap: ScreenTextMap.Map? = textWasReadIntoTheListing ? nil
+            : await ScreenTextMap.read(png: reading.png, screen: size, host: self.host, until: until)
         let app = reading.foreground?.describe ?? "unknown"
         var header = ["app: \(app)   read: \(ISO8601DateFormatter().string(from: Date())) (\(reading.ms) ms)" + (notes.isEmpty ? "" : "   note: \(notes.joined(separator: "; "))")]
+        if let textMap { header.append(ScreenTextMap.line(textMap)) }
         if let side = reading.foreground?.pokiPane, side == "left" || side == "right" {
             header.append("Duo Split View: Poki is on the \(side). The picture, elements and input are for the \(side == "left" ? "right" : "left") pane.")
         }
