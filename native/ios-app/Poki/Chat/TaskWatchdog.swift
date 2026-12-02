@@ -167,3 +167,50 @@ struct WatchdogSheet: View {
         }
     }
 }
+
+/// The goal guard's own button beside the main button: the timer, filled in while the guard is on.
+/// A view of its own, so the conversation's file stays small enough for the compiler.
+struct WatchdogOpenButton: View {
+    let armed: Bool
+    let open: () -> Void
+
+    var body: some View {
+        Button {
+            open()
+        } label: {
+            Image(systemName: armed ? "timer.circle.fill" : "timer")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(armed ? Color.white : Color(.label))
+                .frame(width: 32, height: 32)
+                .background(armed ? Color.accentColor : Color(.label).opacity(0.12), in: .circle)
+                .frame(width: 40, height: 40)
+                .contentShape(.interaction, Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// What the goal guard is doing, above the message field: its interval, how many nudges it has
+/// sent, and the only way it stops before the goal is met — the owner, by hand.
+struct WatchdogStatusBar: View {
+    let interval: Double
+    let ticks: Int
+    let disarm: () -> Void
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "timer.circle.fill").foregroundStyle(Color.accentColor)
+            Text("目标守护中：每 \(Int(interval)) 秒催一次，已催 \(ticks) 次")
+                .font(.caption).lineLimit(1)
+            Spacer(minLength: 4)
+            Button {
+                disarm()
+            } label: {
+                Text("停止守护").font(.caption.weight(.semibold)).foregroundStyle(Color.accentColor)
+            }
+        }
+        .padding(.horizontal, 14).padding(.vertical, 6)
+        .background(Color.accentColor.opacity(0.12), in: .capsule)
+        .padding(.bottom, 6)
+    }
+}

@@ -158,24 +158,16 @@ struct ChatView: View {
         let homeEdges: Edge.Set = home && openThreads != nil && !coveredByDrawer && inDuoSplitView
             ? .leading : []
         ZStack {
-            let homeWaiting = !model.approvals.isEmpty || sampleScene == "approval" || chat.demoAsk != nil || chat.contextAsk != nil
-            let transcriptHandedOver = model.handoffText != nil || sampleScene == "handoff"
-            let transcriptApp = sampleScene == nil ? chat.taskApp : ChatModel.Sample.app(sampleScene)
-            let transcriptRise: CGFloat? = reduceMotion || !(sampleScene == nil || sampleScene == "demo") ? nil : rise
-            let homeWriting = writing || composerSettingsPresented
-            let transcriptAnswer: (String) -> Void = { chat.answer($0, picked: true) }
-            let transcriptOther: () -> Void = { writing = true }
-            let homePick: (String) -> Void = { model.prepareForTask(); chat.setDraftActivity(true); draft.wrappedValue = $0; writing = true }
             // The empty home page mounts no transcript (main #679): its scroll view and tracking cost
             // time on every launch and keystroke for nothing on screen.
             if !home {
                 ChatTranscript(entries: shown, jump: searchJump,
                                onSearchJumpApplied: onSearchJumpApplied, typing: chat.awaitingModel, canRetry: chat.canRetry, retry: chat.retry, session: chat.sessionID,
-                               live: live, waiting: homeWaiting,
-                               handedOver: transcriptHandedOver,
-                               plan: chat.planSteps, app: transcriptApp,
-                               shot: shot, rise: transcriptRise,
-                               waitingQuestion: chat.waitingQuestion?.id, answer: transcriptAnswer, otherAnswer: transcriptOther,
+                               live: live, waiting: !model.approvals.isEmpty || sampleScene == "approval" || chat.demoAsk != nil || chat.contextAsk != nil,
+                               handedOver: model.handoffText != nil || sampleScene == "handoff",
+                               plan: chat.planSteps, app: sampleScene == nil ? chat.taskApp : ChatModel.Sample.app(sampleScene),
+                               shot: shot, rise: reduceMotion || !(sampleScene == nil || sampleScene == "demo") ? nil : rise,
+                               waitingQuestion: chat.waitingQuestion?.id, answer: { chat.answer($0, picked: true) }, otherAnswer: { writing = true },
                                cardActions: cardActions) {
                     if let hint = currentSetupHint {
                         SetupHintLine(hint: hint, openSetupStep: openSetupStep, openSetup: openSetup, openModel: openModel)
@@ -185,8 +177,8 @@ struct ChatView: View {
             }
             // The home page stays in the tree while the conversation is in front, neither seen nor
             // touched, so a new conversation brings it back on the same animation.
-            HomePage(home: home, writing: homeWriting, rise: flightRise, sessionStore: sessionStore, shortcutStore: shortcutStore,
-                     pick: homePick) {
+            HomePage(home: home, writing: writing || composerSettingsPresented, rise: flightRise, sessionStore: sessionStore, shortcutStore: shortcutStore,
+                     pick: { model.prepareForTask(); chat.setDraftActivity(true); draft.wrappedValue = $0; writing = true }) {
                 if home, let update { UpdatePill(version: update, open: openUpdates) }
                 if home, let hint = homeHint {
                     SetupHintLine(hint: hint, openSetupStep: openSetupStep, openSetup: openSetup, openModel: openModel,
@@ -1578,7 +1570,7 @@ struct ComposerInputView: View {
                     .frame(height: min(voiceContentHeight, noticeHeight))
                     .transition(.blurReplace)
                 } else {
-                    if watchdog?.armed == true { watchdogStatus }
+                    if let watchdog, watchdog.armed { WatchdogStatusBar(interval: watchdog.interval, ticks: watchdog.ticks, disarm: watchdog.disarm) }
                     ComposerLayout(expansion: expanded ? 1 : 0, spacing: controlSpacing) {
                         plus
                         // An app's name in the message shows as its capsule (ESP-377); the text itself stays plain.
@@ -1615,7 +1607,7 @@ struct ComposerInputView: View {
                             .accessibilitySortPriority(1)
                         HStack(spacing: 4) {
                             if dictation.on { dictating } else if dictationButton, !running { microphone }
-                            if watchdog != nil, !isSettingsPreview { watchdogButton }
+                            if let watchdog, !isSettingsPreview { WatchdogOpenButton(armed: watchdog.armed, open: { watchdogSheet = true }) }
                             mainButton
                         }
                         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
@@ -2120,48 +2112,6 @@ struct ComposerInputView: View {
     /// One button: talk when the field is empty, send when it has words, stop while a task runs. Poki's
     /// blue while it is yours to press for Poki; ink while it stops a task, with the task's progress
     /// as a ring around it.
-    /// The goal guard's own button: the timer, filled in while the guard is on. Its sheet sets the
-    /// goal that ends it, the words every nudge sends, and how often it sends them.
-    private var watchdogButton: some View {
-        Button {
-            guard !isSettingsPreview else { previewTaps += 1; return }
-            watchdogSheet = true
-        } label: {
-            Image(systemName: watchdog?.armed == true ? "timer.circle.fill" : "timer")
-                .font(.allo(.body, .semibold))
-                .foregroundStyle(watchdog?.armed == true ? Color.white : Color(.label))
-                .frame(width: buttonDiameter, height: buttonDiameter)
-                .background(watchdog?.armed == true ? Tint.blue : Color(.label).opacity(scheme == .dark ? 0.16 : 0.12), in: .circle)
-                .frame(width: buttonHitSide, height: buttonHitSide)
-                .contentShape(.interaction, Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(watchdog?.armed == true ? "目标守护中" : "目标守护"))
-        .accessibilityIdentifier("\(controlIdentifierPrefix).watchdog")
-        .sheet(isPresented: $watchdogSheet) {
-            if let watchdog { WatchdogSheet(watchdog: watchdog).presentationDetents([.medium, .large]) }
-        }
-    }
-
-    /// What the goal guard is doing, above the message field: its interval, how many nudges it has
-    /// sent, and the only way it stops before the goal is met — the owner, by hand.
-    @ViewBuilder private var watchdogStatus: some View {
-        if let watchdog {
-            HStack(spacing: 6) {
-                Image(systemName: "timer.circle.fill").foregroundStyle(Tint.blue)
-                Text("目标守护中：每 \(Int(watchdog.interval)) 秒催一次，已催 \(watchdog.ticks) 次")
-                    .font(.caption).lineLimit(1)
-                Spacer(minLength: 4)
-                Button { watchdog.disarm() } label: {
-                    Text("停止守护").font(.caption.weight(.semibold)).foregroundStyle(Tint.blue)
-                }
-            }
-            .padding(.horizontal, 14).padding(.vertical, 6)
-            .background(Tint.blue.opacity(0.12), in: .capsule)
-            .padding(.bottom, 6)
-        }
-    }
-
     private var mainButton: some View {
         // While a question waits, words in the field send it as the answer; empty, the button stops.
         let running = self.running && !(answering && hasText)
