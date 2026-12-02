@@ -291,9 +291,12 @@ struct ChatTopBar: View {
     /// Settings › Models, for the menu's Add Model.
     var openModel: () -> Void = {}
     var openCustomization: (() -> Void)? = nil
+    @Environment(ChatModel.self) private var chat
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Taps on New Conversation on the home page, for a light tap in the hand.
     @State private var homeTaps = 0
+    /// The goal guard's panel is up: the goal that ends it, the words every nudge sends, how often.
+    @State private var watchdogSheet = false
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -309,6 +312,8 @@ struct ChatTopBar: View {
                         }
                 }
                 Spacer(minLength: 8)
+                WatchdogBarButton(armed: chat.watchdog.armed) { watchdogSheet = true }
+                    .glassSurface(in: Circle(), interactive: true)
                 Button {
                     if home { homeTaps += 1 }
                     newConversation()
@@ -337,6 +342,9 @@ struct ChatTopBar: View {
         .frame(maxWidth: 720)
         // A bar's controls stop growing where the system's bars do.
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .sheet(isPresented: $watchdogSheet) {
+            WatchdogSheet(watchdog: chat.watchdog)
+        }
     }
 
     private func glyph(_ symbol: String, dim: Bool = false) -> some View {

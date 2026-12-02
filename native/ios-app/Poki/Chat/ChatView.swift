@@ -237,7 +237,7 @@ struct ChatView: View {
                                       scrollReplyQuestion = nil
                                       chat.send(text, attachments: attachments, replyingTo: reply)
                                   }, stop: chat.stop, openVoice: openVoice, openChatGPTSignIn: openChatGPTSignIn, openVoiceKey: openVoiceKey,
-                                  openModel: openModel, noticeHeight: max(120, pageHeight * 0.6), watchdog: chat.watchdog)
+                                  openModel: openModel, noticeHeight: max(120, pageHeight * 0.6))
                     .logStartupAppearance(.composer)
             }
             .padding(.horizontal, 18).padding(.top, 6).padding(.bottom, 10)
@@ -1409,8 +1409,6 @@ struct ComposerInputView: View {
     /// the keyboard.
     var restarts = 0
     var conversationID = ""
-    /// 目标守护（看门狗）：有它，输入行多一个入口；nil 时不显示入口。
-    var watchdog: TaskWatchdog? = nil
     @State private var attachmentDraft = ComposerAttachments()
     @State private var pickerGeneration = UUID()
     var send: (String, [ChatAttachment]) -> Void
@@ -1422,8 +1420,6 @@ struct ComposerInputView: View {
     var openVoiceKey: () -> Void = {}
     var openModel: () -> Void = {}
     @State private var taskSettings: ComposerTaskSettings.Kind?
-    /// 目标守护面板是否弹起。
-    @State private var showWatchdog = false
     @State private var modelPreviewSelection = ComposerTaskSettings.ModelSelection.simulatorPreview
     @State private var resumeEditing: Bool = false
     @State private var showModelSetupAfterDismiss = false
@@ -1605,9 +1601,6 @@ struct ComposerInputView: View {
                             .accessibilitySortPriority(1)
                         HStack(spacing: 4) {
                             if dictation.on { dictating } else if dictationButton, !running { microphone }
-                            if watchdog != nil {
-                                WatchdogBarButton(armed: watchdog?.armed ?? false) { showWatchdog = true }
-                            }
                             mainButton
                         }
                         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
@@ -1634,9 +1627,6 @@ struct ComposerInputView: View {
                     resumeEditing = false
                     taskSettings = nil
                 }
-            }
-            .sheet(isPresented: $showWatchdog) {
-                if let watchdog { WatchdogSheet(watchdog: watchdog) }
             }
         }
         .preference(key: MentionFloatKey.self, value: mentionFloat)

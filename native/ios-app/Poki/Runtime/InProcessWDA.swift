@@ -192,6 +192,27 @@ final class InProcessWDA: HTTPTransport, @unchecked Sendable {
                 _ = try self.answer(outcome)
                 return .bool(true)
             },
+            // A tap aimed at a named element: the tree is read again here, so the point tapped is
+            // where the app draws that element now (a shifted tap, retried by TouchFallback).
+            "POST /poki/element-hit": { [unowned self] body, _ in
+                let label = body?["label"]?.string ?? ""
+                let identifier = body?["identifier"]?.string ?? ""
+                guard !label.isEmpty || !identifier.isEmpty else {
+                    throw Refusal("invalid argument", "a label or an identifier is needed")
+                }
+                var code: NSString?
+                guard let xml = self.native.sourceXML(nil, maxDepth: self.maxDepth, maxChildren: self.maxChildren, code: &code) else {
+                    throw Refusal("unknown error", "no element tree: \(code ?? "unknown")")
+                }
+                let viewport = self.native.viewport
+                let screen = ScreenSize(width: (viewport.isNull ? self.native.displayGeometry().bounds.size : viewport.size).width,
+                                        height: (viewport.isNull ? self.native.displayGeometry().bounds.size : viewport.size).height)
+                guard let hit = ElementHit.hit(label: label, identifier: identifier, in: xml, screen: screen) else {
+                    throw Refusal("no such element", "no element named \"\(identifier.isEmpty ? label : identifier)\" is on the screen now")
+                }
+                let p = CGPoint(x: hit.point.x, y: hit.point.y)
+                return try self.touch([[(p, 0), (p, 0.05)]])
+            },
             "POST /appium/settings": { [unowned self] body, _ in
                 let settings = body?["settings"]
                 if let depth = settings?["snapshotMaxDepth"]?.double { self.maxDepth = depth >= 50 ? 0 : max(1, Int(depth)) }
