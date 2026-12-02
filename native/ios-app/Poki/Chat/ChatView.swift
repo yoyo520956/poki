@@ -163,6 +163,9 @@ struct ChatView: View {
             let transcriptApp = sampleScene == nil ? chat.taskApp : ChatModel.Sample.app(sampleScene)
             let transcriptRise: CGFloat? = reduceMotion || !(sampleScene == nil || sampleScene == "demo") ? nil : rise
             let homeWriting = writing || composerSettingsPresented
+            let transcriptAnswer: (String) -> Void = { chat.answer($0, picked: true) }
+            let transcriptOther: () -> Void = { writing = true }
+            let homePick: (String) -> Void = { model.prepareForTask(); chat.setDraftActivity(true); draft.wrappedValue = $0; writing = true }
             // The empty home page mounts no transcript (main #679): its scroll view and tracking cost
             // time on every launch and keystroke for nothing on screen.
             if !home {
@@ -172,7 +175,7 @@ struct ChatView: View {
                                handedOver: transcriptHandedOver,
                                plan: chat.planSteps, app: transcriptApp,
                                shot: shot, rise: transcriptRise,
-                               waitingQuestion: chat.waitingQuestion?.id, answer: { chat.answer($0, picked: true) }, otherAnswer: { writing = true },
+                               waitingQuestion: chat.waitingQuestion?.id, answer: transcriptAnswer, otherAnswer: transcriptOther,
                                cardActions: cardActions) {
                     if let hint = currentSetupHint {
                         SetupHintLine(hint: hint, openSetupStep: openSetupStep, openSetup: openSetup, openModel: openModel)
@@ -183,7 +186,7 @@ struct ChatView: View {
             // The home page stays in the tree while the conversation is in front, neither seen nor
             // touched, so a new conversation brings it back on the same animation.
             HomePage(home: home, writing: homeWriting, rise: flightRise, sessionStore: sessionStore, shortcutStore: shortcutStore,
-                     pick: { model.prepareForTask(); chat.setDraftActivity(true); draft.wrappedValue = $0; writing = true }) {
+                     pick: homePick) {
                 if home, let update { UpdatePill(version: update, open: openUpdates) }
                 if home, let hint = homeHint {
                     SetupHintLine(hint: hint, openSetupStep: openSetupStep, openSetup: openSetup, openModel: openModel,
