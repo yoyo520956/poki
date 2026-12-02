@@ -232,7 +232,6 @@ struct ChatView: View {
                                   answering: chat.waitingQuestion?.other == true,
                                   waitingForAnswer: chat.waitingQuestion != nil,
                                   progress: progress, restarts: restarts, conversationID: chat.sessionID,
-                                  watchdog: chat.watchdog,
                                   send: { text, attachments in
                                       let reply = scrollReplyQuestion == chat.countedScrollQuestion ? scrollReplyQuestion : nil
                                       scrollReplyQuestion = nil
@@ -1426,8 +1425,6 @@ struct ComposerInputView: View {
     @State private var showModelSetupAfterDismiss = false
     /// Leave conversation context above a long voice notice; its content remains scrollable.
     var noticeHeight: CGFloat = 360
-    var watchdog: TaskWatchdog? = nil
-    @State private var watchdogSheet = false
     @State private var voiceContentHeight: CGFloat = 0
     @State private var dictation = FieldDictation()
     /// Talk with Poki was asked for with no voice key: the field says so, in its own place.
@@ -1604,7 +1601,6 @@ struct ComposerInputView: View {
                             .accessibilitySortPriority(1)
                         HStack(spacing: 4) {
                             if dictation.on { dictating } else if dictationButton, !running { microphone }
-                            if let watchdog, !isSettingsPreview { WatchdogOpenButton(armed: watchdog.armed, open: { watchdogSheet = true }) }
                             mainButton
                         }
                         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
@@ -1636,9 +1632,6 @@ struct ComposerInputView: View {
         .preference(key: MentionFloatKey.self, value: mentionFloat)
         .animation(.snappy, value: dictation.on)
         .animation(reduceMotion ? nil : .snappy(duration: 0.26), value: adding)
-        .sheet(isPresented: $watchdogSheet) {
-            if let watchdog { WatchdogSheet(watchdog: watchdog) }
-        }
         .animation(TalkMotion.enter, value: talking)
         .animation(TalkMotion.enter, value: needsKey)
         .onChange(of: voice.isOn, initial: true) { _, on in talkStarted = on ? Date() : nil }
