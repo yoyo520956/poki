@@ -102,3 +102,5 @@ final class TaskWatchdog {
         endedBecause = because
         ticker?.cancel()
         ticker = nil
+    }
+}
