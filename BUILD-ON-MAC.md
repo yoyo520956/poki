@@ -99,3 +99,49 @@ xcodebuild -exportArchive \
 ## 上游同步状态
 
 （由定时预检任务每 30 分钟自动刷新一次）
+
+- 2026-12-01 01:21（预检 #1）：上游 `1772435b`，本地 `abd5fb50`（= 上游 + 2 个提交：多 key 轮巡、打开 app 提速）。`HEAD..origin/main` 为空 → **上游无新提交，无冲突风险**。新文件 3/3 在位。云端 run `46470780941` 状态 queued（macOS runner 排队中），上一个 `46468889717` 亦 queued。
+- 2026-12-01 01:51（预检 #2）：上游仍 `1772435b`，**无新提交**；新文件 3/3 在位。工作区唯一改动是 `BUILD-ON-MAC.md`（监控子代理写入的构建结果，已排除在提交外）。云端两个 run（46468889717 / 46470780941）均已 completed，结论均为 **failure**，原因为 GitHub hosted macOS runner 未分配到（排队 15 分钟后取消，0 个 step 执行），**与代码无关，IPA 未产出**。等兔子拍板重试/换 CI/Mac 本地编译。
+
+## 云端构建结果
+
+- 构建 run：<https://github.com/yoyo520956/poki/actions/runs/46470780941>
+- 仓库：`yoyo520956/poki`（用户自己的 fork），分支 `feature/multi-key-rotation`
+- 工作流：「iOS IPA」(`.github/workflows/ios-ipa.yml`)，事件 `workflow_dispatch`，job `app`（`runs-on: xcode-27`，timeout 90 分钟）
+- 提交：`531e1fc807ace39fe66f28cb2f0a370a46144d4f`（`531e1fc8`，2026-11-30 17:12:42Z）
+  「Open the app in front without a redundant activate, and tell the model a launch takes a name」
+- 开始排队：2026-11-30 17:12:59Z；结束：2026-11-30 17:28:03Z（排队约 15 分 1 秒）
+- **最终状态：failure（失败）**，job `app` conclusion = `failure`（状态 cancelled，由 yoyo520956 取消）
+
+失败摘要（关键错误行）
+
+> `X The job was not acquired by Runner of type hosted even after multiple attempts`
+> `app: .github#1`
+
+即 GitHub 的 hosted macOS runner 多次尝试后仍未分配到该 job；`gh run view 46470780941 --log-failed` 输出为空
+（job 有 0 个 step），说明**编译/打包从未开始**，没有任何构建日志可取。Actions 运行时长为 0，产物数为 0。
+
+产物清单
+
+- 无。`gh api repos/yoyo520956/poki/actions/runs/46470780941/artifacts` 的 `total_count = 0`，
+  因此没有下载 IPA，也没有 IPA 文件路径和大小可记录。
+
+IPA 下载方式（等同下一次 run 成功后的取法）
+
+1. 打开 <https://github.com/yoyo520956/poki/actions>，进「iOS IPA」工作流里对应的 run
+2. 页面底部（或右侧 Summary 的 Artifacts 区）点 **Poki-unsigned** —— 一个 zip
+3. 解压后里面是工作流 `out/` 目录的内容，即未签名的 `.ipa`
+4. 命令行等价写法：
+   `gh run download <run-id> --repo yoyo520956/poki -n Poki-unsigned -D <目标目录>`
+
+另外，上一轮 run `46468889717`（提交 `6c984c31`，17:03:09Z 创建）同样以 failure 结束，
+原因是同一类问题：hosted runner 未分配到（排队约 15 分钟后失败），也无产物。
+
+建议：等几分钟后在 Actions 页面点 Re-run jobs，或
+
+```
+gh run run ios-ipa.yml --repo yoyo520956/poki --ref feature/multi-key-rotation
+```
+
+若持续拿不到 runner，多半是 GitHub macOS 计费配额/账单（macOS 每分钟按 10 倍计费）用尽，
+或所在区域 hosted runner 队列拥塞；这不是代码问题，本地 iSH 侧无需改动。

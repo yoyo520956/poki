@@ -221,7 +221,7 @@ struct TaskCard: View {
                     Text(started, style: .timer).monospacedDigit()
                 }
             } else if planned, total > 1 {
-                if let app, !app.isEmpty { Text("\(app), step \(at) of \(total)") } else { Text("Step \(at) of \(total)") }
+                if let app, !app.isEmpty { Text("\(app)，第 \(at) 步共 \(total)") } else { Text("第 \(at) 步共 \(total)") }
             } else {
                 Text("Step \(at)")
             }

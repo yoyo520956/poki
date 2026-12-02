@@ -926,10 +926,10 @@ struct InProcessSection: View {
                 Button("Separate session") { Task { await probe.separateTrial() } }
             }.disabled(probe.running)
             Button("Compare both paths (5 rounds)") { Task { await probe.benchmark(model: model, rounds: 5) } }.disabled(probe.running)
-            Button("Close and reopen (5 rounds)") { Task { await probe.reopenCycle(rounds: 5) } }.disabled(probe.running)
-            Button("Read with Automation Mode off") { Task { await probe.quietReads() } }.disabled(probe.running)
-            Button("Reopen, then tap, type and open an app") { Task { await probe.deliveryCheck() } }.disabled(probe.running)
-            Button("Whole tasks, 5 rounds, then a session that cannot read") { Task { await probe.lifecycleCheck(model: model, rounds: 5) } }.disabled(probe.running)
+            Button(AppLocalization.text(LocalizedStringResource("Close and reopen (5 rounds)"))) { Task { await probe.reopenCycle(rounds: 5) } }.disabled(probe.running)
+            Button(AppLocalization.text(LocalizedStringResource("Read with Automation Mode off"))) { Task { await probe.quietReads() } }.disabled(probe.running)
+            Button(AppLocalization.text(LocalizedStringResource("Reopen, then tap, type and open an app"))) { Task { await probe.deliveryCheck() } }.disabled(probe.running)
+            Button(AppLocalization.text(LocalizedStringResource(AppLocalization.text(LocalizedStringResource("Whole tasks, 5 rounds, then a session that cannot read"))))) { Task { await probe.lifecycleCheck(model: model, rounds: 5) } }.disabled(probe.running)
             HStack {
                 Button("Prepare") { Task { await probe.prepareOnly() } }
                 Spacer()

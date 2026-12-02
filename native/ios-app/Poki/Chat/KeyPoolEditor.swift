@@ -27,25 +27,25 @@ struct KeyPoolSection: View {
                 }
             if adding {
                 HStack {
-                    SecureField("Paste the next key", text: $newKey)
+                    SecureField(AppLocalization.text(LocalizedStringResource("Paste the next key")), text: $newKey)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                     Button("Add") { add() }
                         .disabled(newKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             } else {
-                Button("Add Another API Key", systemImage: "plus") { adding = true }
+                Button(AppLocalization.text(LocalizedStringResource("Add Another API Key")), systemImage: "plus") { adding = true }
             }
         } header: {
-            Group { Text("Other API Keys") }.settingsHeader()
+            Group { Text(AppLocalization.text(LocalizedStringResource("Other API Keys"))) }.settingsHeader()
         } footer: {
             Group {
                 if failed {
-                    Text("The keychain did not take the key. Try again.").foregroundStyle(Color(.systemRed))
+                    Text(AppLocalization.text(LocalizedStringResource("The keychain did not take the key. Try again."))).foregroundStyle(Color(.systemRed))
                 } else if draft.keySlots.isEmpty {
-                    Text("With more than one key, Poki sends each request with the one that has room: a key the service turns down waits its turn, and the next key carries the same request.")
+                    Text(AppLocalization.text(LocalizedStringResource("With more than one key, Poki sends each request with the one that has room: a key the service turns down waits its turn, and the next key carries the same request.")))
                 } else {
-                    Text("These keys are tried one by one. What the service turns down waits, and the next key takes the request.")
+                    Text(AppLocalization.text(LocalizedStringResource("These keys are tried one by one. What the service turns down waits, and the next key takes the request.")))
                 }
             }
             .settingsFooter()
@@ -137,33 +137,33 @@ struct RoutingSection: View {
 
     var body: some View {
         Section {
-            Picker("With more than one key", selection: $draft.routing.rotation) {
+            Picker(AppLocalization.text(LocalizedStringResource("With more than one key")), selection: $draft.routing.rotation) {
                 ForEach(KeyRotationMode.allCases) { mode in Text(verbatim: mode.name).tag(mode) }
             }
-            Stepper("Requests a key a minute: \(Int(draft.routing.perKeyRPM))",
+            Stepper("每分钟每 key 限：\(Int(draft.routing.perKeyRPM))",
                     value: $draft.routing.perKeyRPM, in: 1.0...60.0)
-            Toggle("Learn each key's limit", isOn: $draft.routing.autoLimit)
-            Picker("A turned-down key rests", selection: $draft.routing.cooldown) {
+            Toggle(AppLocalization.text(LocalizedStringResource("Learn each key's limit")), isOn: $draft.routing.autoLimit)
+            Picker(AppLocalization.text(LocalizedStringResource("A turned-down key rests")), selection: $draft.routing.cooldown) {
                 ForEach(KeyPoolSection.restChoices, id: \.self) { seconds in
                     Text(verbatim: "\(Int(seconds)) s").tag(seconds)
                 }
             }
-            Toggle("Wait for a key when they all rest", isOn: $draft.routing.queueWhenCooling)
+            Toggle(AppLocalization.text(LocalizedStringResource("Wait for a key when they all rest")), isOn: $draft.routing.queueWhenCooling)
             if draft.routing.queueWhenCooling {
-                Picker("Wait at most", selection: $draft.routing.maxQueueSeconds) {
+                Picker(AppLocalization.text(LocalizedStringResource("Wait at most")), selection: $draft.routing.maxQueueSeconds) {
                     ForEach(Self.queueChoices, id: \.self) { seconds in
                         Text(verbatim: "\(Int(seconds)) s").tag(seconds)
                     }
                 }
             }
         } header: {
-            Group { Text("When This Service Is Busy") }.settingsHeader()
+            Group { Text(AppLocalization.text(LocalizedStringResource("When This Service Is Busy"))) }.settingsHeader()
         } footer: {
             Group {
                 if draft.routing.autoLimit {
-                    Text("Poki learns what each key really survives a minute: lower on a turned-down answer, one higher every ten quiet ones. The number above is where it starts.")
+                    Text(AppLocalization.text(LocalizedStringResource("Poki learns what each key really survives a minute: lower on a turned-down answer, one higher every ten quiet ones. The number above is where it starts.")))
                 } else {
-                    Text("The number above is the ceiling Poki paces this service's keys to, together, in any minute.")
+                    Text(AppLocalization.text(LocalizedStringResource("The number above is the ceiling Poki paces this service's keys to, together, in any minute.")))
                 }
             }
             .settingsFooter()
@@ -183,23 +183,23 @@ struct FallbackModelSection: View {
     var body: some View {
         Section {
             if choices.isEmpty {
-                Text("Add another custom service with a key, and its models can stand in for this one.")
+                Text(AppLocalization.text(LocalizedStringResource("Add another custom service with a key, and its models can stand in for this one.")))
                     .font(.callout)
                     .foregroundStyle(Color(.secondaryLabel))
             } else {
-                Picker("When every key is resting", selection: $draft.routing.fallbackModelID) {
-                    Text("Keep trying the same service").tag("")
+                Picker(AppLocalization.text(LocalizedStringResource("When every key is resting")), selection: $draft.routing.fallbackModelID) {
+                    Text(AppLocalization.text(LocalizedStringResource("Keep trying the same service"))).tag("")
                     ForEach(choices) { choice in Text(verbatim: choice.name).tag(choice.id) }
                 }
             }
         } header: {
-            Group { Text("If Every Key Is Resting") }.settingsHeader()
+            Group { Text(AppLocalization.text(LocalizedStringResource("If Every Key Is Resting"))) }.settingsHeader()
         } footer: {
             Group {
                 if !draft.routing.fallbackModelID.isEmpty {
                     Text("A turn that no key of this service could carry goes to the model chosen here, once, and tells no one: the answer simply arrives. The next turn is back on this service's keys.")
                 } else {
-                    Text("With no other service chosen, a turn that every key is resting waits as long as the owner set, then shows what the service said.")
+                    Text(AppLocalization.text(LocalizedStringResource("With no other service chosen, a turn that every key is resting waits as long as the owner set, then shows what the service said.")))
                 }
             }
             .settingsFooter()
