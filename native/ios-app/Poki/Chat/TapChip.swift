@@ -16,9 +16,9 @@ struct TapChip: View {
         Group {
             if let shot, let image = UIImage(data: shot) {
                 Image(uiImage: image)
+                    .interpolation(.none)
                     .resizable()
                     .scaledToFill()
-                    .interpolation(.none)
                     .frame(width: 30, height: 30)
                     .clipShape(Circle())
             } else {
