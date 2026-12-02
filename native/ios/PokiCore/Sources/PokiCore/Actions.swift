@@ -317,7 +317,7 @@ extension Computer {
             let within = frame(of: spec)
             try await tap(p, within: within)
             let fresh = await FreshReadGuarantee.note(after: "tap", computer: self, until: until)
-            let retry = await TouchFallback.check(spec, at: p, within: within, computer: self, until: until)
+            let retry = await TouchFallback.check(spec: spec, at: p, within: within, computer: self, until: until)
             return ("tap", "tap \(describe(action))\(offCentre(spec, p))\(fillsScreen(spec, p))\(container(spec))\(fresh)\(retry.isEmpty ? "" : "; \(retry)")")
         case .type:
             guard let text = spec.text else { throw ActionFailure(message: "type takes the text to type", delivery: .notSent) }

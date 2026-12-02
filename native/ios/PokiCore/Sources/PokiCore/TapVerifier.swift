@@ -92,7 +92,7 @@ struct TapVerifier {
             }
             let preferred = Self.preferred(in: window, from: spot, frame: frame)
             return Result(outcome: .shifted, offset: offset, preferred: preferred, share: change.share, window: window,
-                          note: "the screen changed \(Int(offset.rounded())) points from the tap (at [\(Int(preferred?.x ?? spot.x)), \(Int(preferred?.y ?? spot.y))], \(share) % of the screen moved)")
+                          note: "the screen changed \(Int(offset.rounded())) points from the tap (at [\(Int(preferred.x)), \(Int(preferred.y))], \(share) % of the screen moved)")
         }
         let preferred = Self.preferred(in: window, from: spot, frame: frame)
         let away = Int(offset.rounded())
@@ -101,7 +101,7 @@ struct TapVerifier {
                           note: "nothing changed at the tap; what moved was \(away) points away, so it was something else")
         }
         return Result(outcome: .shifted, offset: offset, preferred: preferred, share: change.share, window: window,
-                      note: "nothing changed at the tap; what moved was \(away) points away (at [\(Int(preferred?.x ?? spot.x)), \(Int(preferred?.y ?? spot.y))])")
+                      note: "nothing changed at the tap; what moved was \(away) points away (at [\(Int(preferred.x)), \(Int(preferred.y))])")
     }
 
     /// A point kept on the screen and inside `frame` when there is one, so a suggested retry stays
