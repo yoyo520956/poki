@@ -159,15 +159,19 @@ struct ChatView: View {
             ? .leading : []
         ZStack {
             let homeWaiting = !model.approvals.isEmpty || sampleScene == "approval" || chat.demoAsk != nil || chat.contextAsk != nil
+            let transcriptHandedOver = model.handoffText != nil || sampleScene == "handoff"
+            let transcriptApp = sampleScene == nil ? chat.taskApp : ChatModel.Sample.app(sampleScene)
+            let transcriptRise: CGFloat? = reduceMotion || !(sampleScene == nil || sampleScene == "demo") ? nil : rise
+            let homeWriting = writing || composerSettingsPresented
             // The empty home page mounts no transcript (main #679): its scroll view and tracking cost
             // time on every launch and keystroke for nothing on screen.
             if !home {
                 ChatTranscript(entries: shown, jump: searchJump,
                                onSearchJumpApplied: onSearchJumpApplied, typing: chat.awaitingModel, canRetry: chat.canRetry, retry: chat.retry, session: chat.sessionID,
                                live: live, waiting: homeWaiting,
-                               handedOver: model.handoffText != nil || sampleScene == "handoff",
-                               plan: chat.planSteps, app: sampleScene == nil ? chat.taskApp : ChatModel.Sample.app(sampleScene),
-                               shot: shot, rise: reduceMotion || !(sampleScene == nil || sampleScene == "demo") ? nil : rise,
+                               handedOver: transcriptHandedOver,
+                               plan: chat.planSteps, app: transcriptApp,
+                               shot: shot, rise: transcriptRise,
                                waitingQuestion: chat.waitingQuestion?.id, answer: { chat.answer($0, picked: true) }, otherAnswer: { writing = true },
                                cardActions: cardActions) {
                     if let hint = currentSetupHint {
@@ -178,7 +182,7 @@ struct ChatView: View {
             }
             // The home page stays in the tree while the conversation is in front, neither seen nor
             // touched, so a new conversation brings it back on the same animation.
-            HomePage(home: home, writing: writing || composerSettingsPresented, rise: flightRise, sessionStore: sessionStore, shortcutStore: shortcutStore,
+            HomePage(home: home, writing: homeWriting, rise: flightRise, sessionStore: sessionStore, shortcutStore: shortcutStore,
                      pick: { model.prepareForTask(); chat.setDraftActivity(true); draft.wrappedValue = $0; writing = true }) {
                 if home, let update { UpdatePill(version: update, open: openUpdates) }
                 if home, let hint = homeHint {
