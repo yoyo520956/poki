@@ -104,25 +104,16 @@ struct GoalModeSheet: View {
                     Text("AI 停下不动超过这个间隔，看门狗就催它接着干；目标没有亲眼证实达成之前不会停。")
                 }
 
-                // 运行中才有：确认 / 停止，放最后因为不常用。
+                // 运行中才有：手动兜底停止。正常收尾由 agent 自己完成并停下。
                 if controller.running {
                     Section {
-                        if controller.phase == .planning {
-                            Button {
-                                confirmed()
-                            } label: {
-                                Label("规划已确认，开始执行", systemImage: "arrow.right.circle.fill")
-                            }
-                        }
                         Button(role: .destructive) {
                             stopped()
                         } label: {
                             Label("停止目标模式", systemImage: "stop.fill")
                         }
                     } footer: {
-                        Text(controller.phase == .planning
-                             ? "计划出来后，先核对再开始动屏幕。"
-                             : "手动停止后看门狗停表；已写下的证据还留在对话里。")
+                        Text("说一句目标就行：AI 自己选应用、出计划、一步步做完，最后会自己停下。这个按钮只是手动刹住。")
                     }
                 }
             }
@@ -152,10 +143,7 @@ struct GoalModeSheet: View {
         dismiss()
     }
 
-    private func confirmed() {
-        controller.planningConfirmed()
-        dismiss()
-    }
+    
 
     private func stopped() {
         controller.stop()

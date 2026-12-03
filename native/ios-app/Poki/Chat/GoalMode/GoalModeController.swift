@@ -28,29 +28,19 @@ final class GoalModeController {
     /// 看门狗已催次数（面板显示用）。
     var watchdogTicks: Int { watchdog.ticks }
 
-    /// 启动目标模式：发 kickoff + 规划约束两条 synthetic 消息，并 arm 看门狗（planning 阶段
-    /// 用规划约束文案催命）。
+    /// 启动目标模式：发 kickoff 一条 synthetic 消息，直接进入执行态并 arm 看门狗。
+    /// 全自动契约：agent 自己出计划、自己往下执行，不等人确认；看门狗只在它卡住时催。
     func begin(spec: GoalSpec) {
         self.spec = spec
-        phase = .planning
+        phase = .executing
         rounds = 0
         stalls = 0
         running = true
         send(GoalPrompts.kickoff(spec: spec))
-        send(GoalPrompts.planningGate())
         armWatchdog()
     }
 
-    /// 规划被确认（UI 上的「规划已确认，开始执行"）：解除规划约束，开始执行，
-    /// 看门狗换成执行阶段催文（内嵌当前 reason / step）。
-    func planningConfirmed() {
-        guard running, phase == .planning else { return }
-        phase = .executing
-        send(GoalPrompts.planningRelease())
-        armWatchdog()
-    }
-
-    /// 手动停止目标模式：disarm 看门狗。
+    /// 手动停止目标模式：disarm 看门狗（正常收尾由 agent 发【目标完成】，看门狗自动停表）。
     func stop() {
         guard running else { return }
         running = false
@@ -59,15 +49,8 @@ final class GoalModeController {
         stalls = 0
     }
 
-    /// 阶段感知的看门狗文案：planning 催"只出计划”，executing 催“接着干并给证据”。
+    /// 看门狗催文（执行态）：目标没亲眼证实达成前不停，卡住就换办法。
     private func armWatchdog() {
-        let keepAlive: String
-        switch phase {
-        case .planning:
-            keepAlive = GoalPrompts.planningGate()
-        case .executing:
-            keepAlive = GoalPrompts.keepAlive(spec: spec, reason: "", step: "")
-        }
-        watchdog.arm(goal: spec.objective, keepAlive: keepAlive, interval: spec.interval)
+        watchdog.arm(goal: spec.objective, keepAlive: GoalPrompts.keepAlive(spec: spec, reason: "", step: ""), interval: spec.interval)
     }
 }
