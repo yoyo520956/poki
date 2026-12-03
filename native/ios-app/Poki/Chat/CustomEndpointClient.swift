@@ -152,6 +152,54 @@ final class CustomEndpointClient: ProviderHTTPClient, @unchecked Sendable {
         return updated
     }
 
+    /// A free gateway can drop a stream without closing it: TCP stays open, nothing more arrives,
+    /// and no error ever fires, so the screen just keeps waiting. The request timeout covers one
+    /// quiet read of the headers; these watch the answer itself.
+    /// - `streamQuietSeconds`: no new bytes for this long mid-answer = the gateway went quiet.
+    /// - `streamTotalSeconds`: one answer never takes longer than this, however slow the trickle.
+    /// Generous on purpose: a thinking model on a free tier is slow, but it still moves.
+    private static let streamQuietSeconds: Double = 45
+    private static let streamTotalSeconds: Double = 600
+
+    /// A wall-clock guard around one network call. The client underneath is a framework's own
+    /// session, whose resource timeout nobody here controls; this makes sure a hung one still
+    /// answers - with a timeout error - instead of waiting forever.
+    private static func withDeadline<T>(
+        seconds: Double,
+        operation: @escaping @Sendable () async throws -> T
+    ) async throws -> T {
+        guard seconds > 0 else { return try await operation() }
+        let nanos = UInt64((seconds * 1_000_000_000).rounded())
+        return try await withThrowingTaskGroup(of: DeadlineBox<T>.self) { group -> T in
+            group.addTask { await Self.boxed(operation) }
+            group.addTask {
+                try? await Task.sleep(nanoseconds: nanos)
+                return DeadlineBox(result: .failure(URLError(.timedOut)))
+            }
+            let first = await group.next() ?? DeadlineBox(result: .failure(URLError(.cannotConnectToHost)))
+            group.cancelAll()
+            return try first.result.get()
+        }
+    }
+
+    private static func boxed<T>(_ operation: @escaping @Sendable () async throws -> T) async -> DeadlineBox<T> {
+        do { return DeadlineBox(result: .success(try await operation())) }
+        catch { return DeadlineBox(result: .failure(error)) }
+    }
+
+    /// Carries a call's result out of the task group; the framework's response type is not known
+    /// to be `Sendable`, so the box opts out rather than the whole helper losing its type.
+    private struct DeadlineBox<T>: @unchecked Sendable {
+        let result: Result<T, Error>
+    }
+
+    /// What the next read of a stream gave: a chunk of bytes, the end, or nothing for too long.
+    private enum BodyStep: Sendable {
+        case chunk(Data)
+        case end
+        case quiet
+    }
+
     /// What the address answered to the last request, or nil before the first.
     var seen: Seen? { lock.withLock { last } }
 
@@ -307,7 +355,9 @@ final class CustomEndpointClient: ProviderHTTPClient, @unchecked Sendable {
                 last?.waited = waited
             }
             do {
-                let answer = try await inner.send(attempt.request, timeoutPolicy: timeoutPolicy)
+                let answer = try await Self.withDeadline(seconds: 180) {
+                    try await inner.send(attempt.request, timeoutPolicy: timeoutPolicy)
+                }
                 if let providerID, let pick = attempt.pick {
                     director.noteAnswer(provider: providerID, slot: pick.slot, status: answer.statusCode, routing: routing)
                 }
@@ -366,22 +416,49 @@ final class CustomEndpointClient: ProviderHTTPClient, @unchecked Sendable {
             let task = Task {
                 var repair = SSERepair()
                 do {
-                    for try await chunk in body {
-                        guard streams else {
-                            self.keepError(chunk)
-                            continuation.yield(chunk)
-                            continue
+                    // The answer's bytes are watched as they come: a gateway that goes quiet
+                    // mid-answer, or one that drips forever without ever finishing, ends here as a
+                    // timeout the chat can show, instead of a spinner that never stops.
+                    let iterator = body.makeAsyncIterator()
+                    let quietNanos = UInt64((Self.streamQuietSeconds * 1_000_000_000).rounded())
+                    let endBy = Date().timeIntervalSince1970 + Self.streamTotalSeconds
+                    while true {
+                        if Date().timeIntervalSince1970 > endBy { throw URLError(.timedOut) }
+                        let step: BodyStep = await withThrowingTaskGroup(of: BodyStep.self) { group -> BodyStep in
+                            group.addTask {
+                                if let chunk = try await iterator.next() { return .chunk(chunk) }
+                                return .end
+                            }
+                            group.addTask {
+                                try? await Task.sleep(nanoseconds: quietNanos)
+                                return .quiet
+                            }
+                            let first = await group.next() ?? .quiet
+                            group.cancelAll()
+                            return first
                         }
-                        let fixed = repair.feed(chunk)
-                        self.note(repair)
-                        if !fixed.isEmpty { continuation.yield(fixed) }
+                        switch step {
+                        case .chunk(let chunk):
+                            guard streams else {
+                                self.keepError(chunk)
+                                continuation.yield(chunk)
+                                continue
+                            }
+                            let fixed = repair.feed(chunk)
+                            self.note(repair)
+                            if !fixed.isEmpty { continuation.yield(fixed) }
+                        case .end:
+                            if streams {
+                                let rest = repair.flush()
+                                self.note(repair)
+                                if !rest.isEmpty { continuation.yield(rest) }
+                            }
+                            continuation.finish()
+                            return
+                        case .quiet:
+                            throw URLError(.timedOut)
+                        }
                     }
-                    if streams {
-                        let rest = repair.flush()
-                        self.note(repair)
-                        if !rest.isEmpty { continuation.yield(rest) }
-                    }
-                    continuation.finish()
                 } catch {
                     continuation.finish(throwing: error)
                 }
