@@ -424,7 +424,7 @@ final class CustomEndpointClient: ProviderHTTPClient, @unchecked Sendable {
                     let endBy = Date().timeIntervalSince1970 + Self.streamTotalSeconds
                     while true {
                         if Date().timeIntervalSince1970 > endBy { throw URLError(.timedOut) }
-                        let step: BodyStep = await withThrowingTaskGroup(of: BodyStep.self) { group -> BodyStep in
+                        let step: BodyStep = try await withThrowingTaskGroup(of: BodyStep.self) { group -> BodyStep in
                             group.addTask {
                                 if let chunk = try await iterator.next() { return .chunk(chunk) }
                                 return .end
