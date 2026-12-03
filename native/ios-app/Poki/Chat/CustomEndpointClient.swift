@@ -176,7 +176,7 @@ final class CustomEndpointClient: ProviderHTTPClient, @unchecked Sendable {
                 try? await Task.sleep(nanoseconds: nanos)
                 return DeadlineBox(result: .failure(URLError(.timedOut)))
             }
-            let first = await group.next() ?? DeadlineBox(result: .failure(URLError(.cannotConnectToHost)))
+            let first = try await group.next() ?? DeadlineBox(result: .failure(URLError(.cannotConnectToHost)))
             group.cancelAll()
             return try first.result.get()
         }
@@ -356,7 +356,7 @@ final class CustomEndpointClient: ProviderHTTPClient, @unchecked Sendable {
             }
             do {
                 let answer = try await Self.withDeadline(seconds: 180) {
-                    try await inner.send(attempt.request, timeoutPolicy: timeoutPolicy)
+                    try await self.inner.send(attempt.request, timeoutPolicy: timeoutPolicy)
                 }
                 if let providerID, let pick = attempt.pick {
                     director.noteAnswer(provider: providerID, slot: pick.slot, status: answer.statusCode, routing: routing)
@@ -419,7 +419,7 @@ final class CustomEndpointClient: ProviderHTTPClient, @unchecked Sendable {
                     // The answer's bytes are watched as they come: a gateway that goes quiet
                     // mid-answer, or one that drips forever without ever finishing, ends here as a
                     // timeout the chat can show, instead of a spinner that never stops.
-                    let iterator = body.makeAsyncIterator()
+                    var iterator = body.makeAsyncIterator()
                     let quietNanos = UInt64((Self.streamQuietSeconds * 1_000_000_000).rounded())
                     let endBy = Date().timeIntervalSince1970 + Self.streamTotalSeconds
                     while true {
@@ -433,7 +433,7 @@ final class CustomEndpointClient: ProviderHTTPClient, @unchecked Sendable {
                                 try? await Task.sleep(nanoseconds: quietNanos)
                                 return .quiet
                             }
-                            let first = await group.next() ?? .quiet
+                            let first = try await group.next() ?? .quiet
                             group.cancelAll()
                             return first
                         }
