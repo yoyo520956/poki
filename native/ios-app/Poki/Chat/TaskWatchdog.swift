@@ -6,6 +6,7 @@ import SwiftUI
 /// an answer, when the owner stops it by hand, or never on its own — the owner asked for a guard
 /// that does not give up.
 @MainActor
+@Observable
 final class TaskWatchdog {
     /// What the model writes at the start of its answer when it decides the goal is met.
     static let doneMarker = "【目标完成】"

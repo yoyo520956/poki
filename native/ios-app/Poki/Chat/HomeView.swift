@@ -314,8 +314,13 @@ struct ChatTopBar: View {
                         }
                 }
                 Spacer(minLength: 8)
-                TapChip(active: busy)
-                    .glassSurface(in: Circle(), interactive: false)
+                // 点不住的小屏优先保「新对话」「目标」：AI 的点击缩略图只在任务跑起来时占位，
+                // 空闲时腾出宽度；再给它一个朗读标签，读屏用户知道那是什么。
+                if busy {
+                    TapChip(active: busy)
+                        .glassSurface(in: Circle(), interactive: false)
+                        .accessibilityLabel(Text("AI 最近点击位置"))
+                }
                 GoalModeBarButton(armed: chat.watchdog.armed) { watchdogSheet = true }
                     .glassSurface(in: Circle(), interactive: true)
                 Button {
