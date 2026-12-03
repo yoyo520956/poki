@@ -929,7 +929,7 @@ struct BacktapeLibrary: View {
                     // Poki's own steps are the Activity Log's: they are neither screen text nor forgotten here.
                     if tile.span.owned {
                         Button { Task { await copy(tile) } } label: { Label("Copy Screen Text", systemImage: "doc.on.doc") }
-                        Button(role: .destructive) { ask(tile) } label: { Label(LocalizedStringKey(tile.zoom.forget), systemImage: "trash") }
+                        Button(role: .destructive) { ask(tile) } label: { Label(LocalizedStringKey(tile.zoom.forget), systemImage: "trash.fill") }
                     }
                 }
                 Section {

@@ -22,6 +22,38 @@
           }
         }
       }
+    },
+    "目标已达成，目标守护已自动停止。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目标已达成，目标守护已自动停止。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目标已达成，目标守护已自动停止。"
+          }
+        }
+      }
+    },
+    "目标守护已手动停止。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目标守护已手动停止。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目标守护已手动停止。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

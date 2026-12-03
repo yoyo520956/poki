@@ -314,8 +314,11 @@ extension Computer {
             return (runEndedOnARead ? "run_read" : "run", text)
         case .tap:
             let p = try point(spec)
-            try await tap(p, within: frame(of: spec))
-            return ("tap", "tap \(describe(action))\(offCentre(spec, p))\(fillsScreen(spec, p))\(container(spec))")
+            let within = frame(of: spec)
+            try await tap(p, within: within)
+            let fresh = await FreshReadGuarantee.note(after: "tap", computer: self, until: until)
+            let retry = await TouchFallback.check(spec: spec, at: p, within: within, computer: self, until: until)
+            return ("tap", "tap \(describe(action))\(offCentre(spec, p))\(fillsScreen(spec, p))\(container(spec))\(fresh)\(retry.isEmpty ? "" : "; \(retry)")")
         case .type:
             guard let text = spec.text else { throw ActionFailure(message: "type takes the text to type", delivery: .notSent) }
             let via = action["via"]?.string == "paste" ? "pasted" : "typed"
@@ -348,6 +351,9 @@ extension Computer {
             let reads = await fieldValue(target: target, holding: text, timeout: min(1.5, max(0.3, until - now() - 0.2)))
             let readBack = reads.map { hidden ? "; the field now holds \($0.count) characters" : "; the field now reads \"\($0.count > 200 ? String($0.prefix(190)) + "…" : $0)\"" }
                 ?? "; the field could not be read back (no focused field answered in time), so check the elements or the picture"
+            // After the read-back (which needs the field focused): the keyboard down, so the next
+            // read sees the whole screen.
+            await dismissKeyboard(until: until)
             if let ref = action["ref"]?.int { typedInto = (ref, text) }
             typedText = hidden ? nil : text
             return ("type", "\(describe(action)) (\(via))\(readBack)\(focusNote(reads.map { $0.contains(text) } ?? false))\(note)\(safariAddressNote(target, text))")
@@ -411,7 +417,8 @@ extension Computer {
             } else {
                 try await gesture(path, seconds: ms / 1000, hold: hold / 1000, rest: 0.15, until: until)
             }
-            return ("drag", "drag from [\(Int(from.x)), \(Int(from.y))] to [\(Int(to.x)), \(Int(to.y))] in \(Int(ms)) ms\(hold > 0 ? " after holding \(Int(hold)) ms" : "")")
+            let fresh = await FreshReadGuarantee.note(after: "drag", computer: self, until: until)
+            return ("drag", "drag from [\(Int(from.x)), \(Int(from.y))] to [\(Int(to.x)), \(Int(to.y))] in \(Int(ms)) ms\(hold > 0 ? " after holding \(Int(hold)) ms" : "")\(fresh)")
         case .adjust:
             return ("adjust", try await adjust(spec, until: until))
         case .pinch:
@@ -464,8 +471,15 @@ extension Computer {
                 do { _ = try await runner.input("/wda/apps/launch", ["bundleId": .string(bundle)], timeout: max(3, min(10, until - now() - 0.3))) }
                 catch let e as RunnerError where e.delivery == .notSent { throw Self.launchRefused(bundle, e) }
             } else {
-                do { _ = try await runner.input("/wda/apps/activate", ["bundleId": .string(bundle)], timeout: max(3, min(10, until - now() - 0.3))) }
-                catch let e as RunnerError where e.delivery == .notSent { throw Self.launchRefused(bundle, e) }
+                // Activating an app that is already in front does nothing and costs a second or more
+                // on the phone: the app in front is known from the last read, so a launch that has
+                // nothing to bring forward is answered at once.
+                if await isInFront(bundle) {
+                    note = "; already in front, nothing was sent"
+                } else {
+                    do { _ = try await runner.input("/wda/apps/activate", ["bundleId": .string(bundle)], timeout: max(3, min(10, until - now() - 0.3))) }
+                    catch let e as RunnerError where e.delivery == .notSent { throw Self.launchRefused(bundle, e) }
+                }
             }
             skillStepApp = nil
             return ("launch", "launch \(bundle)\(fresh ? " (fresh)" : "")\(note)")

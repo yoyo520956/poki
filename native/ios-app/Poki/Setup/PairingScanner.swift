@@ -53,11 +53,11 @@ struct PairingScannerSheet: View {
                 dismiss()
             }
             .ignoresSafeArea()
-            .navigationTitle(AppLocalization.text("Scan Pairing Code"))
+            .navigationTitle(AppLocalization.text("扫描配对码"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } } }
             .safeAreaInset(edge: .bottom) {
-                Text("Point the camera at the code Poki Setup shows on your computer.")
+                Text("把镜头对准电脑上 Poki Setup 显示的配对码。")
                     .font(.allo(.footnote)).foregroundStyle(Color(.secondaryLabel))
                     .multilineTextAlignment(.center).padding()
                     .frame(maxWidth: .infinity).background(.bar)

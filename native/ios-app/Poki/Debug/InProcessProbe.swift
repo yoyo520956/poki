@@ -918,37 +918,37 @@ struct InProcessSection: View {
                 Text("Poki itself").tag(AutomationPath.inProcess.rawValue)
             }
             if path != running.rawValue {
-                Text("Takes effect when Poki starts again.").font(.allo(.caption)).foregroundStyle(.orange)
+                Text("下次启动 Poki 时生效。").font(.allo(.caption)).foregroundStyle(.orange)
             }
             ProbeField(probe: probe).frame(height: 44)
             HStack {
-                Button("Port 8100") { Task { await probe.portCheck() } }
-                Button("Separate session") { Task { await probe.separateTrial() } }
+                Button("8100 端口") { Task { await probe.portCheck() } }
+                Button("独立会话") { Task { await probe.separateTrial() } }
             }.disabled(probe.running)
-            Button("Compare both paths (5 rounds)") { Task { await probe.benchmark(model: model, rounds: 5) } }.disabled(probe.running)
-            Button("Close and reopen (5 rounds)") { Task { await probe.reopenCycle(rounds: 5) } }.disabled(probe.running)
-            Button("Read with Automation Mode off") { Task { await probe.quietReads() } }.disabled(probe.running)
-            Button("Reopen, then tap, type and open an app") { Task { await probe.deliveryCheck() } }.disabled(probe.running)
-            Button("Whole tasks, 5 rounds, then a session that cannot read") { Task { await probe.lifecycleCheck(model: model, rounds: 5) } }.disabled(probe.running)
+            Button("对比两条路径（5 轮）") { Task { await probe.benchmark(model: model, rounds: 5) } }.disabled(probe.running)
+            Button(AppLocalization.text(LocalizedStringResource("Close and reopen (5 rounds)"))) { Task { await probe.reopenCycle(rounds: 5) } }.disabled(probe.running)
+            Button(AppLocalization.text(LocalizedStringResource("Read with Automation Mode off"))) { Task { await probe.quietReads() } }.disabled(probe.running)
+            Button(AppLocalization.text(LocalizedStringResource("Reopen, then tap, type and open an app"))) { Task { await probe.deliveryCheck() } }.disabled(probe.running)
+            Button(AppLocalization.text(LocalizedStringResource("Whole tasks, 5 rounds, then a session that cannot read"))) { Task { await probe.lifecycleCheck(model: model, rounds: 5) } }.disabled(probe.running)
             HStack {
-                Button("Prepare") { Task { await probe.prepareOnly() } }
+                Button("准备") { Task { await probe.prepareOnly() } }
                 Spacer()
-                Button("Read") { Task { await probe.readOnly() } }
+                Button("读取") { Task { await probe.readOnly() } }
                 Spacer()
-                Button("Self test") { Task { await probe.selfTest() } }
+                Button("自测") { Task { await probe.selfTest() } }
             }
             .buttonStyle(.borderless).disabled(probe.running)
             HStack {
                 TextField("x", text: $probe.x).keyboardType(.numberPad)
                 TextField("y", text: $probe.y).keyboardType(.numberPad)
                 TextField("s", text: $probe.delay).keyboardType(.numberPad)
-                Button("Later") { Task { await probe.later() } }.buttonStyle(.borderless).disabled(probe.running)
+                Button("稍后") { Task { await probe.later() } }.buttonStyle(.borderless).disabled(probe.running)
             }
             .monospacedDigit()
             ForEach(probe.lines.indices.reversed(), id: \.self) { i in Text(probe.lines[i]).font(.caption2.monospaced()).textSelection(.enabled) }
         } header: {
             Group {
-                Text("In-process automation")
+                Text("进程内自动化")
             }
             .settingsHeader()
         } footer: {

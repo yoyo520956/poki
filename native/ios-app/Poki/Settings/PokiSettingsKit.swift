@@ -50,7 +50,7 @@ struct SettingsIcon: View {
 
     private var settingsIcon: some View {
         Image(systemName: symbol)
-            .font(.system(size: glyph * min(1, maximumSize / size), weight: .semibold))
+            .font(.system(size: glyph * min(1, maximumSize / size), weight: .bold))
             .foregroundStyle(warns ? Tint.amberInk : neutral ? Color(.label) : Tint.blueText)
             .frame(width: min(size, maximumSize), height: min(size, maximumSize))
             .background(warns ? Tint.amberSoft : neutral ? Color(.tertiarySystemFill) : Tint.blueSoft, in: .circle)
@@ -109,7 +109,7 @@ struct SettingsRow: View {
             case .done:
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(Tint.green).accessibilityLabel(Text("Done"))
             case .leaves:
-                Image(systemName: "arrow.up.forward").font(.allo(.footnote, .semibold)).foregroundStyle(Color(.tertiaryLabel))
+                Image(systemName: "arrow.up.forward").font(.allo(.footnote, .bold)).foregroundStyle(Color(.tertiaryLabel))
                     .accessibilityHidden(true)
             case nil: EmptyView()
             }
@@ -204,7 +204,7 @@ private struct SettingsLabelIcon<Icon: View>: View {
 
     private var settingsIcon: some View {
         icon
-            .font(.system(size: glyph * min(1, SettingsRowMetrics.maximumIconSize / size), weight: .semibold))
+            .font(.system(size: glyph * min(1, SettingsRowMetrics.maximumIconSize / size), weight: .bold))
             .foregroundStyle(Tint.blueText)
             .frame(width: min(size, SettingsRowMetrics.maximumIconSize), height: min(size, SettingsRowMetrics.maximumIconSize))
             .background(Tint.blueSoft, in: .circle)

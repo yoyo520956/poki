@@ -39,7 +39,7 @@ struct ApprovalsSections: View {
                 Picker(selection: $model.approvalMode) {
                     ForEach(ApprovalClassifier.Mode.allCases) { Text($0.title).tag($0) }
                 } label: {
-                    Label("Ask Me", systemImage: "hand.raised")
+                    Label("询问我", systemImage: "hand.raised")
                 }
                 .accessibilityIdentifier("approvals.mode")
             } footer: {
@@ -61,16 +61,16 @@ struct ApprovalsSections: View {
                 Section {
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
-                            Label("Sensitivity", systemImage: "dial.medium")
+                            Label("确认严格度", systemImage: "dial.medium")
                             Spacer()
                             Text(model.classifierLevel.title).foregroundStyle(.secondary)
                         }
                         Slider(value: stop, in: 0...Double(levels.count - 1), step: 1) {
-                            Text("Sensitivity")
+                            Text("确认严格度")
                         } minimumValueLabel: {
-                            Image(systemName: "bolt").foregroundStyle(.secondary).accessibilityLabel(Text("Asks least"))
+                            Image(systemName: "bolt.fill").foregroundStyle(.secondary).accessibilityLabel(Text("询问最少"))
                         } maximumValueLabel: {
-                            Image(systemName: "lock.shield").foregroundStyle(.secondary).accessibilityLabel(Text("Asks most"))
+                            Image(systemName: "lock.shield").foregroundStyle(.secondary).accessibilityLabel(Text("询问最多"))
                         }
                         .sensoryFeedback(.selection, trigger: model.classifierLevel)
                         .accessibilityValue(Text(model.classifierLevel.title))
@@ -109,7 +109,7 @@ struct AgentsView: View {
                     NavigationLink(value: AgentsRoute.accounts) {
                         LabeledContent {
                             Text(ModelKeys.hasUsableKey(in: model.storage) ? ModelKeys.selectedModelName(in: model.storage) : AppLocalization.text(LocalizedStringResource("Add an Account"))).foregroundStyle(ModelKeys.hasUsableKey(in: model.storage) ? Color.secondary : Color.orange)
-                        } label: { Label("Accounts and Models", systemImage: "person.crop.circle") }
+                        } label: { Label("账户与模型", systemImage: "person.crop.circle") }
                     }
                     NavigationLink(value: AgentsRoute.voice) {
                         LabeledContent {
@@ -119,7 +119,7 @@ struct AgentsView: View {
                     NavigationLink(value: SettingsRoute.memory) {
                         LabeledContent {
                             Text("\(RoutineStore.shared.usableSkills.count) skills")
-                        } label: { Label("Memory", systemImage: "brain") }
+                        } label: { Label("记忆", systemImage: "brain") }
                     }
                 } header: {
                     Group {
@@ -166,7 +166,7 @@ struct AgentsView: View {
                     .disabled(model.relayAddress == nil)
                 } header: {
                     Group {
-                        Text("External Agents")
+                        Text("外部智能体")
                     }
                     .settingsHeader()
                 } footer: {
@@ -183,7 +183,7 @@ struct AgentsView: View {
                     Toggle(isOn: Binding(get: { model.relayEnabled && model.relayAddress != nil }, set: { model.setRelayEnabled($0) })) {
                         Label {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("MCP Relay")
+                                Text("远程连接服务")
                                 Text(relayLine)
                                     .font(.allo(.footnote)).foregroundStyle(Color(.secondaryLabel))
                             }
@@ -204,7 +204,7 @@ struct AgentsView: View {
                     }
                 } header: {
                     Group {
-                        Text("MCP Relay")
+                        Text("远程连接服务")
                     }
                     .settingsHeader()
                 } footer: {
@@ -219,12 +219,12 @@ struct AgentsView: View {
                         LabeledContent {
                             Text(model.approvalMode == .off ? AppLocalization.text(LocalizedStringResource("Off")) : model.classifierLevel.title)
                                 .foregroundStyle(model.approvalMode == .off ? Color.orange : Color.secondary)
-                        } label: { Label("Approvals", systemImage: "hand.raised") }
+                        } label: { Label("操作确认", systemImage: "hand.raised") }
                     }
-                    NavigationLink(value: AgentsRoute.activityLog) { Label("Activity Log", systemImage: "list.bullet.rectangle") }
+                    NavigationLink(value: AgentsRoute.activityLog) { Label("活动记录", systemImage: "list.bullet.rectangle") }
                 } header: {
                     Group {
-                        Text("Safety")
+                        Text("安全")
                     }
                     .settingsHeader()
                 } footer: {
@@ -269,7 +269,7 @@ struct SetupTab: View {
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
                         NavigationLink(value: SetupRoute.advanced) { Image(systemName: "slider.horizontal.3") }
-                            .accessibilityLabel(Text("Advanced"))
+                            .accessibilityLabel(Text("高级"))
                     }
                 }
                 .navigationDestination(for: SetupStep.self) { SetupStepPage(step: $0) }
@@ -297,17 +297,17 @@ struct AdvancedView: View {
                 }
             } header: {
                 Group {
-     Text("Notifications") 
+     Text("通知") 
                 }
                 .settingsHeader()
             }
             Section {
-                NavigationLink(value: SettingsRoute.diagnostics) { Label("Diagnostics", systemImage: "stethoscope") }
-                NavigationLink(value: SettingsRoute.log) { Label("Log", systemImage: "doc.text") }
-                NavigationLink { TestingOptionsView() } label: { Label("Testing Options", systemImage: "flask") }
+                NavigationLink(value: SettingsRoute.diagnostics) { Label("连接检查", systemImage: "stethoscope") }
+                NavigationLink(value: SettingsRoute.log) { Label("日志", systemImage: "doc.text") }
+                NavigationLink { TestingOptionsView() } label: { Label("测试选项", systemImage: "flask") }
             } header: {
                 Group {
-                    Text("Debugging")
+                    Text("调试")
                 }
                 .settingsHeader()
             } footer: {

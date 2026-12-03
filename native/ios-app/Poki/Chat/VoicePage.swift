@@ -44,7 +44,7 @@ struct VoicePage: View {
         VStack(spacing: 14) {
             switch face {
             case .ready:
-                Text("Hold and say it.").font(Prominent.font(size: 34, relativeTo: .largeTitle, .bold)).foregroundStyle(.white)
+                Text("按住说话。").font(Prominent.font(size: 34, relativeTo: .largeTitle, .bold)).foregroundStyle(.white)
                 Text(readyLine).font(.allo(size: 17, relativeTo: .body)).foregroundStyle(.white.opacity(0.72)).multilineTextAlignment(.center)
                     .onTapGesture { if !voice.canTalk { openModel() } }
             case .listening:
@@ -63,7 +63,7 @@ struct VoicePage: View {
                     if Self.sample == .working || !model.approvals.isEmpty {
                         HStack(spacing: 6) {
                             Capsule().fill(Color(hex: 0x0A2F6B)).frame(width: 22, height: 8)
-                            Text("Waiting for you to approve in the Dynamic Island").font(.allo(size: 13, relativeTo: .footnote)).foregroundStyle(.white.opacity(0.72))
+                            Text("等你在灵动岛批准").font(.allo(size: 13, relativeTo: .footnote)).foregroundStyle(.white.opacity(0.72))
                         }
                         .padding(.top, 18)
                     }
@@ -168,7 +168,7 @@ private struct HoldButton: View {
             .frame(width: 200, height: 200)
             .contentShape(.circle)
             .accessibilityElement()
-            .accessibilityLabel(Text("Hold to Talk"))
+            .accessibilityLabel(Text("按住说话"))
             .accessibilityAddTraits(.isButton)
             Text(hint).font(.allo(size: 13, relativeTo: .footnote)).foregroundStyle(.white.opacity(0.84))
         }

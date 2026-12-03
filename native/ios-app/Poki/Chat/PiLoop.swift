@@ -288,7 +288,8 @@ final class PiLoop {
                         trace.record("model_request", "boundary=provider_handoff")
                     }
                 }
-                return try streamSimple(model: model, context: Context(messages: messages), options: options)
+                return try Self.streamWithFallback(model: model, messages: messages, options: options,
+                                                   sessionID: sessionID, endpoint: endpoint)
             },
             sessionId: Self.sessionCacheKey(for: provider, model: model, sessionID: sessionID),
             identity: provider == .custom ? Self.clientIdentity() : nil,
@@ -417,8 +418,10 @@ final class PiLoop {
         }
         if let message = failure.value {
             if let seen = endpoint?.seen {
-                let key = provider == .custom ? CustomProviders.provider(piProvider: model.provider).flatMap { CustomProviders.key($0.id) } : ModelKeys.key(provider)
-                AppLog.shared.add("model", seen.summary(key: key) + ", failed: " + CustomEndpointClient.redacted(message, key: key))
+                let keys = provider == .custom
+                    ? (CustomProviders.provider(piProvider: model.provider)?.keyPicks.map(\.key) ?? [])
+                    : (ModelKeys.key(provider).map { [$0] } ?? [])
+                AppLog.shared.add("model", seen.summary(keys: keys) + ", failed: " + CustomEndpointClient.redacted(message, keys: keys))
             }
             // The owner's message goes again with the next one, as with the direct clients.
             _ = agent.dropTrailingErroredAssistant()
@@ -451,6 +454,59 @@ final class PiLoop {
     nonisolated static func withoutRevokedPersonalContext(_ messages: [PiSwiftAI.Message], offered: Bool) -> [PiSwiftAI.Message] {
         guard !offered, getCurrentTools(messages).contains(where: { $0.name == SensesContext.name }) else { return messages }
         return messages + [.system(SystemMessage(content: .text(""), toolsRemoved: [ToolReference(name: SensesContext.name)]))]
+    }
+
+    /// Sends one turn, and when every key of the model's own service was turned down and that service
+    /// has a fallback model, sends it again there. The model the owner picked stays the one that
+    /// answers whenever one of its keys can; the fallback only speaks when none of them could.
+    nonisolated static func streamWithFallback(
+        model: Model, messages: [PiSwiftAI.Message], options: SimpleStreamOptions,
+        sessionID: String, endpoint: CustomEndpointClient?
+    ) throws -> AssistantMessageEventStream {
+        let first = try streamSimple(model: model, context: Context(messages: messages), options: options)
+        guard let endpoint, let fallback = customFallbackModel(for: model) else { return first }
+        let pumped = AssistantMessageEventStream()
+        _ = Task {
+            var begun = false
+            for await event in first {
+                // Nothing of the answer has begun, so the same turn can still go out on the fallback.
+                if case .error = event, !begun, endpoint.seen?.rateLimited == true {
+                    var next = options
+                    next.apiKey = await ModelCredential.apiKey(for: .custom, piProvider: fallback.provider)
+                    next.httpClient = CustomEndpointClient(for: fallback, sessionID: sessionID)
+                    next.sessionId = Self.sessionCacheKey(for: .custom, model: fallback, sessionID: sessionID)
+                    next.headers = openCodeSessionHeaders(model: fallback, sessionId: sessionID, headers: next.headers)
+                    do {
+                        let second = try streamSimple(model: fallback, context: Context(messages: messages), options: next)
+                        for await other in second { begun = true; pumped.push(other) }
+                        pumped.end()
+                    } catch {
+                        // The fallback could not start either: the service's own answer goes back.
+                        pumped.push(event)
+                        pumped.end()
+                    }
+                    return
+                }
+                switch event {
+                case .start, .thinkingStart, .thinkingDelta, .thinkingEnd: break
+                default: begun = true
+                }
+                pumped.push(event)
+            }
+            pumped.end()
+        }
+        return pumped
+    }
+
+    /// The fallback model of the provider behind `model`: another saved service and model the chat
+    /// names, used when every key of this one was turned down. Nil when there is none, or it is gone.
+    nonisolated static func customFallbackModel(for model: Model) -> Model? {
+        guard let provider = CustomProviders.provider(piProvider: model.provider) else { return nil }
+        let choice = provider.routing.fallbackModelID.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !choice.isEmpty, let parsed = CustomProviders.parse(choice),
+              parsed.provider != provider.id,
+              let fallback = CustomProviders.provider(parsed.provider), fallback.primary != nil else { return nil }
+        return ModelProvider.custom.piModel(choice)
     }
 
     private nonisolated static func availableTools(_ variants: [ToolVariant], allowed: Bool,

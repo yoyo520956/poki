@@ -68,7 +68,7 @@ struct SettingsHome: View {
                 HStack(spacing: 12) {
                     BearAvatar(size: 44)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("This iPhone").font(.allo(.headline))
+                        Text("此 iPhone").font(.allo(.headline))
                         Text(verbatim: model.identity.label.isEmpty ? "—" : "\(model.identity.label.prefix(12))…")
                             .font(.footnote.monospaced()).foregroundStyle(Color(.secondaryLabel))
                     }
@@ -93,7 +93,7 @@ struct SettingsHome: View {
                     }
                     .disabled(model.relayAddress == nil)
                     .swipeActions { Button("Revoke", role: .destructive) { model.revoke(secret) } }
-                    .contextMenu { Button("Revoke Access", systemImage: "xmark.circle", role: .destructive) { model.revoke(secret) } }
+                    .contextMenu { Button("Revoke Access", systemImage: "xmark.circle.fill", role: .destructive) { model.revoke(secret) } }
                 }
                 Button(action: add) {
                     Label { Text("Add Agent") } icon: { Image(systemName: "plus.circle.fill").foregroundStyle(.blue) }
@@ -104,7 +104,7 @@ struct SettingsHome: View {
                 }
             } header: {
                 Group {
-                    Text("Agents")
+                    Text("智能体")
                 }
                 .settingsHeader()
             } footer: {
@@ -122,7 +122,7 @@ struct SettingsHome: View {
                         ForEach(Self.idleChoices, id: \.0) { Text($0.1).tag($0.0) }
                     }
                     if model.runnerPaused {
-                        Button("Start Now") { model.wakeRunner() }
+                        Button("立即启动") { model.wakeRunner() }
                     } else {
                         Button("Stop Runner", role: .destructive) { model.pauseRunner() }.disabled(!model.approvals.isEmpty)
                     }
@@ -156,7 +156,7 @@ struct SettingsHome: View {
                 .foregroundStyle(Color(.label))
             } header: {
                 Group {
-                    Text("This iPhone")
+                    Text("此 iPhone")
                 }
                 .settingsHeader()
             } footer: {
@@ -213,7 +213,7 @@ struct RelayView: View {
                     .submitLabel(.done).onSubmit(save)
             } header: {
                 Group {
-                    Text("Relay Address")
+                    Text("远程连接服务地址")
                 }
                 .settingsHeader()
             } footer: {
@@ -228,7 +228,7 @@ struct RelayView: View {
             }
             Section { LabeledContent("Relay", value: statusText) } header: {
                 Group {
-     Text("Status") 
+     Text("状态") 
                 }
                 .settingsHeader()
             }
@@ -284,7 +284,7 @@ struct ConnectorDetail: View {
                         .frame(width: 180, height: 180).padding(16)
                         .background(.white, in: .rect(cornerRadius: 16, style: .continuous))
                         .frame(maxWidth: .infinity)
-                        .accessibilityLabel(Text("QR code of the address"))
+                        .accessibilityLabel(Text("地址的二维码"))
                 }
                 Text(verbatim: url.replacingOccurrences(of: secret.secret, with: "••••••"))
                     .font(.footnote.monospaced()).foregroundStyle(Color(.secondaryLabel)).textSelection(.disabled)
@@ -302,7 +302,7 @@ struct ConnectorDetail: View {
             Section {
                 let recent = Array(SessionStore.shared.sessions(for: secret, among: model.identity.secrets).prefix(20))
                 if recent.isEmpty {
-                    Text("No agent has used this connector yet.").foregroundStyle(Color(.secondaryLabel))
+                    Text("尚无智能体使用过此外部 AI 入口。").foregroundStyle(Color(.secondaryLabel))
                 }
                 ForEach(recent) { session in
                     HStack(spacing: 12) {
@@ -320,7 +320,7 @@ struct ConnectorDetail: View {
                 }
             } header: {
                 Group {
-                    Text("Recent Use")
+                    Text("最近使用")
                 }
                 .settingsHeader()
             }
@@ -336,7 +336,7 @@ struct ConnectorDetail: View {
             Button("Rename", systemImage: "pencil") { newName = secret.name; renaming = true }
         }
         .alert("Rename Agent", isPresented: $renaming) {
-            TextField("Name", text: $newName)
+            TextField("名称", text: $newName)
             Button("Cancel", role: .cancel) {}
             Button("Save") { model.rename(secret, to: newName) }
         } message: {

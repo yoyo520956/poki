@@ -1,0 +1,107 @@
+import SwiftUI
+
+/// A guard on a conversation: while a goal the owner set is not met, it keeps the task going by
+/// sending the chat another message on an interval (the shortest is one second), so a run that
+/// would stop halfway goes on instead. It ends when the model marks the goal done at the start of
+/// an answer, when the owner stops it by hand, or never on its own — the owner asked for a guard
+/// that does not give up.
+@MainActor
+@Observable
+final class TaskWatchdog {
+    /// What the model writes at the start of its answer when it decides the goal is met.
+    static let doneMarker = "【目标完成】"
+    /// Seconds between two nudges. One second is allowed: the owner asked for it.
+    static let intervalChoices: [Double] = [1, 3, 5, 10, 30]
+
+    private(set) var armed = false
+    private(set) var ticks = 0
+    private(set) var endedBecause: Ending?
+
+    enum Ending: Equatable { case goal, byHand }
+
+    /// The goal that ends the guard, in the owner's own words.
+    var goal = ""
+    /// The words every nudge sends. The goal is added to them on its own.
+    var keepAlive = "继续，任务还没完成，接着干，不要停下来。"
+    /// Seconds between two nudges.
+    var interval: Double = 1
+
+    /// Set by the owning chat: a task runs right now, so a nudge waits for the next turn's end.
+    var isBusy: () -> Bool = { false }
+    /// Set by the owning chat: a question waits for the owner's own words, which a nudge is not.
+    var isWaitingForOwner: () -> Bool = { false }
+    /// Set by the owning chat: sends a message, as if the owner typed it.
+    var send: (String) -> Void = { _ in }
+    /// Set by the owning chat: one line in the conversation.
+    var note: (String) -> Void = { _ in }
+
+    private var ticker: Task<Void, Never>?
+
+    /// Bind the guard to the conversation that owns it. Called once, from that chat's init.
+    func bind(isBusy: @escaping () -> Bool, isWaitingForOwner: @escaping () -> Bool,
+              send: @escaping (String) -> Void, note: @escaping (String) -> Void) {
+        self.isBusy = isBusy
+        self.isWaitingForOwner = isWaitingForOwner
+        self.send = send
+        self.note = note
+    }
+
+    /// Turn the guard on: the goal that ends it, the words each nudge sends, the interval between
+    /// nudges. A task that runs right now is left to end on its own first.
+    func arm(goal: String, keepAlive: String, interval: Double) {
+        self.goal = goal.trimmingCharacters(in: .whitespacesAndNewlines)
+        let typed = keepAlive.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.keepAlive = typed.isEmpty ? "继续，任务还没完成，接着干，不要停下来。" : typed
+        self.interval = interval
+        ticks = 0
+        endedBecause = nil
+        armed = true
+        schedule()
+    }
+
+    /// Turn the guard off by hand. The task under way keeps running to its own end.
+    func disarm() {
+        guard armed else { return }
+        finish(.byHand)
+        note(AppLocalization.text(LocalizedStringResource("目标守护已手动停止。")))
+    }
+
+    /// A run just ended on its own: the guard reads the answer, and waits for its next nudge when
+    /// the goal is not met. The owner stopping the run calls `disarm` instead.
+    func turnDidEnd(lastAnswer: String?) {
+        guard armed, !isBusy() else { return }
+        if let lastAnswer, lastAnswer.contains(Self.doneMarker) {
+            finish(.goal)
+            note(AppLocalization.text(LocalizedStringResource("目标已达成，目标守护已自动停止。")))
+            return
+        }
+        schedule()
+    }
+
+    private func schedule() {
+        ticker?.cancel()
+        ticker = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self else { return }
+                try? await Task.sleep(for: .seconds(self.interval))
+                guard !Task.isCancelled, self.armed, !self.isBusy(), !self.isWaitingForOwner() else { return }
+                self.ticks += 1
+                self.send(self.nudge())
+            }
+        }
+    }
+
+    /// The words one nudge sends: what the owner wrote, with the goal repeated so the model keeps
+    /// it in sight while it works.
+    private func nudge() -> String {
+        guard !goal.isEmpty else { return keepAlive }
+        return "\(keepAlive)\n目标：\(goal)。没完成就继续；完成了就在回复开头写【目标完成】。"
+    }
+
+    private func finish(_ because: Ending) {
+        armed = false
+        endedBecause = because
+        ticker?.cancel()
+        ticker = nil
+    }
+}

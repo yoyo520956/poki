@@ -29,7 +29,7 @@ struct CustomProviderDetail: View {
                     LabeledContent("Type", value: ModelProvider.custom.name)
                     LabeledContent("Connection", value: ModelAccounts.method(.custom))
                     LabeledContent("Key", value: CustomProviders.key(id) == nil ? AppLocalization.text(LocalizedStringResource("None")) : AppLocalization.text(LocalizedStringResource("Saved")))
-                    Button("Edit Address and Key") { editing = true }
+                    Button("编辑地址和 Key") { editing = true }
                 }
 
                 Section {
@@ -40,18 +40,18 @@ struct CustomProviderDetail: View {
                         }
                         .accessibilityElement(children: .combine)
                     }
-                    Picker("Reasoning", selection: Binding(get: { provider.reasoning }, set: { value in
+                    Picker("推理", selection: Binding(get: { provider.reasoning }, set: { value in
                         var changed = provider
                         changed.reasoning = value
                         CustomProviders.upsert(changed)
                     })) {
-                        Text("Automatic").tag(Bool?.none)
+                        Text("自动").tag(Bool?.none)
                         Text("On").tag(Bool?.some(true))
                         Text("Off").tag(Bool?.some(false))
                     }
                 } header: {
                     Group {
-                        Text("Addresses")
+                        Text("地址")
                     }
                     .settingsHeader()
                 } footer: {
@@ -67,18 +67,18 @@ struct CustomProviderDetail: View {
                     ProviderUseRows(provider: .custom(id))
                 } header: {
                     Group {
-                        Text("Use This Provider For")
+                        Text("将此提供商用于")
                     }
                     .settingsHeader()
                 } footer: {
                     Group {
-                        Text("Voice needs the Realtime API at the first address.")
+                        Text("语音需要第一个地址提供 Realtime API。")
                     }
                     .settingsFooter()
                 }
 
                 Section {
-                    Button("Delete Provider", role: .destructive) {
+                    Button("删除此供应商", role: .destructive) {
                         if let pick = QuickFixes.accountPick, pick.provider == .custom, CustomProviders.parse(pick.model)?.provider == id {
                             QuickFixes.pickAccount(.custom, model: nil)
                         }
@@ -99,7 +99,7 @@ struct CustomProviderDetail: View {
         .navigationTitle(Text(verbatim: CustomProviders.provider(id)?.displayName ?? ModelProvider.custom.name))
         .navigationBarTitleDisplayMode(.inline)
         .onReceive(NotificationCenter.default.publisher(for: ModelKeys.changed)) { _ in version = ModelKeys.saved }
-        .sheet(isPresented: $editing, onDismiss: { version = ModelKeys.saved }) { CustomProviderEditor(id: id).outsideStartFlow() }
+        .sheet(isPresented: $editing, onDismiss: { version = ModelKeys.saved }) { CustomProviderEditor(id: id).outsideStartFlow().liftModal() }
     }
 
     /// "Responses", "Automatic, uses Responses", with "Backup" for the addresses after the first.
@@ -150,10 +150,10 @@ struct CustomProviderEditor: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Name, such as Company Gateway", text: $draft.name).autocorrectionDisabled()
+                    TextField("名称，例如公司网关", text: $draft.name).autocorrectionDisabled()
                 } header: {
                     Group {
-     Text("Name") 
+     Text("名称") 
                     }
                     .settingsHeader()
                 }
@@ -162,12 +162,12 @@ struct CustomProviderEditor: View {
                     addressFields($draft.endpoints[0])
                 } header: {
                     Group {
-                        Text("Address")
+                        Text("地址")
                     }
                     .settingsHeader()
                 } footer: {
                     Group {
-                        Text("Automatic tries the Responses API first and uses chat completions where the address has none.")
+                        Text("自动：先用 Responses API，地址没有就用 chat completions。")
                     }
                     .settingsFooter()
                 }
@@ -175,17 +175,17 @@ struct CustomProviderEditor: View {
                 Section {
                     ForEach(Array(draft.endpoints.dropFirst())) { endpoint in addressFields(binding(endpoint.id)) }
                         .onDelete { offsets in draft.endpoints.remove(atOffsets: IndexSet(offsets.map { $0 + 1 })) }
-                    Button("Add Backup Address", systemImage: "plus") {
+                    Button("添加备用地址", systemImage: "plus") {
                         draft.endpoints.append(CustomEndpoint(url: "", api: draft.endpoints.first?.api ?? .automatic))
                     }
                 } header: {
                     Group {
-                        Text("Backup Addresses")
+                        Text("备用地址")
                     }
                     .settingsHeader()
                 } footer: {
                     Group {
-                        Text("When the address can’t be reached, Poki tries these in order.")
+                        Text("主地址连不上时，Poki 按顺序试这些。")
                     }
                     .settingsFooter()
                 }
@@ -194,15 +194,15 @@ struct CustomProviderEditor: View {
                     SecureField(ModelProvider.custom.keyPrompt, text: $key).textInputAutocapitalization(.never).autocorrectionDisabled()
                 } header: {
                     Group {
-                        Text("\(draft.displayName) key")
+                        Text("\(draft.displayName) 的 Key")
                     }
                     .settingsHeader()
                 } footer: {
                     Group {
                         if !keyHosts.isEmpty, key.isEmpty, !newHosts.isEmpty {
-                            Text("The saved key is only sent to the addresses it was saved for. Enter it again to use it with the new address.")
+                            Text("已保存的 Key 只发给保存时对应的地址。要用于新地址请重新输入。")
                         } else if !keyHosts.isEmpty {
-                            Text("A key is saved. Enter a new one to replace it.")
+                            Text("已有一个 Key。输入新的可替换。")
                         } else {
                             Text(verbatim: ModelProvider.custom.keyHelp)
                         }
@@ -210,7 +210,13 @@ struct CustomProviderEditor: View {
                     .settingsFooter()
                 }
 
-                if failed { Text("The keychain did not take the key. Try again.").foregroundStyle(Color(.systemRed)) }
+                if failed { Text("钥匙串没存下这个 Key，再试一次。").foregroundStyle(Color(.systemRed)) }
+
+                KeyPoolSection(draft: $draft)
+
+                RoutingSection(draft: $draft)
+
+                FallbackModelSection(draft: $draft)
 
                 Section {
                     Button(action: { test(closeIfPassed: false) }) {
@@ -233,7 +239,7 @@ struct CustomProviderEditor: View {
                                         resultView(other)
                                     }
                                 }
-                                if saved, !outcome.result.passed { Text("Saved. Change it and save again, or keep it as it is.") }
+                                if saved, !outcome.result.passed { Text("已保存。改了再存一次，或保持原样。") }
                             }
                             .accessibilityElement(children: .combine)
                             .accessibilityIdentifier("customEditor.result")
@@ -243,7 +249,7 @@ struct CustomProviderEditor: View {
                 }
 
                 if !keyHosts.isEmpty, CustomProviders.key(draft.id) != nil {
-                    Section { Button("Remove Key", role: .destructive) { CustomProviders.removeKey(draft.id); keyHosts = [] } }
+                    Section { Button("移除 Key", role: .destructive) { CustomProviders.removeKey(draft.id); keyHosts = [] } }
                 }
             }
             .navigationTitle(Text(verbatim: id == nil ? ModelProvider.custom.name : draft.displayName))
@@ -255,7 +261,7 @@ struct CustomProviderEditor: View {
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(saved ? "Done" : "Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).disabled(!canSave || testing) }
+                ToolbarItem(placement: .confirmationAction) { Button("保存", action: save).disabled(!canSave || testing) }
             }
         }
     }

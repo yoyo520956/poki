@@ -84,7 +84,7 @@ struct NoticeView: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: symbol)
-                .font(.system(size: min(mark, 40) * 0.5, weight: .semibold))
+                .font(.system(size: min(mark, 40) * 0.5, weight: .bold))
                 .foregroundStyle(.white)
                 .frame(width: min(mark, 40), height: min(mark, 40))
                 .background(tint, in: .circle)
