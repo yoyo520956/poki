@@ -744,7 +744,7 @@ private struct ShortcutPill: View {
         .accessibilityLabel(Text(verbatim: [idea.appName, idea.text].filter { !$0.isEmpty }.joined(separator: ", ")))
         .accessibilityHint(Text("填入输入框"))
         // What the menu offers, for VoiceOver, which has no long press.
-        .accessibilityAction(named: Text("Edit"), edit)
+        .accessibilityAction(named: Text("编辑"), edit)
         .accessibilityAction(named: Text("忘记"), forget)
         .accessibilityIdentifier("home.idea." + (idea.app.isEmpty ? idea.icon ?? "poki" : idea.app))
     }

@@ -142,7 +142,7 @@ struct TaskCard: View {
                         .accessibilityIdentifier("taskCard.skillUse")
                 }
                 if !usedNotes.isEmpty {
-                    Text("Used: \(usedNotes.map(\.text).formatted(.list(type: .and).locale(locale)))")
+                    Text("用过：\(usedNotes.map(\.text).formatted(.list(type: .and).locale(locale)))")
                         .font(.allo(.footnote)).foregroundStyle(soft).lineLimit(big ? nil : 1)
                         .accessibilityIdentifier("taskCard.memoryUse")
                 }
@@ -201,17 +201,17 @@ struct TaskCard: View {
         case .done:
             if let ended {
                 let took = Duration.seconds(max(0, ended.timeIntervalSince(started).rounded())).formatted(.time(pattern: .minuteSecond))
-                if let app, !app.isEmpty { Text("\(app), done in \(took)") } else { Text("Done in \(took)") }
+                if let app, !app.isEmpty { Text("\(app)，\(took) 内完成") } else { Text("\(took) 内完成") }
             } else if let app, !app.isEmpty {
                 Text(verbatim: app)
             } else {
-                Text("Done")
+                Text("已完成")
             }
         // The result card counts no steps (the owner, board 定稿 07): where it was and how it ended.
         case .failed:
-            if let app, !app.isEmpty { Text("\(app), didn’t finish") } else { Text("未完成") }
+            if let app, !app.isEmpty { Text("\(app), 没完成") } else { Text("未完成") }
         case .stopped:
-            if let app, !app.isEmpty { Text("\(app), stopped") } else { Text("Stopped") }
+            if let app, !app.isEmpty { Text("\(app)，已停") } else { Text("已停") }
         case .interrupted:
             Text("已中断")
         case .running, .needsYou, .yourTurn:
@@ -282,13 +282,13 @@ struct TaskCard: View {
                 ProgressView(value: Double(finished), total: Double(total))
                     .progressViewStyle(TaskBarStyle(track: blue ? .white.opacity(0.28) : Color(.tertiarySystemFill), fill: blue ? .white : Tint.amber))
                     .animation(.easeInOut(duration: 0.4), value: finished)
-                Text("Step \(min(finished + 1, total)) of \(total)").font(.allo(.caption, .medium)).monospacedDigit().foregroundStyle(soft)
+                Text("第 \(min(finished + 1, total)) 步，共 \(total) 步").font(.allo(.caption, .medium)).monospacedDigit().foregroundStyle(soft)
             }
         }
         if state == .yourTurn {
             // What holds while a step is yours: the core sends no input. It still reads the screen (that
             // is how it sees the step is over), so the card does not say it looks away.
-            Text("Handed back to you. I’ll carry on when you’re done.")
+            Text("先还给你。你做完了我接着干。")
                 .font(.allo(.footnote, .medium)).foregroundStyle(Tint.amberInk)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -554,8 +554,8 @@ private struct TaskStepRow: View {
     /// The marks are shapes, so VoiceOver is told what they show.
     private var spoken: Text {
         switch state {
-        case .done?: Text("Done")
-        case .failed? where retried: Text("Done another way")
+        case .done?: Text("完成")
+        case .failed? where retried: Text("已用别的方式完成")
         case .failed?: Text("失败")
         case .current?, .waiting?: Text(stopped ? "Stopped" : "In progress")
         case nil: Text("待执行")
@@ -750,7 +750,7 @@ struct TurnCard: View {
                     Text(verbatim: Self.sentence(text)).font(.allo(.subheadline)).fixedSize(horizontal: false, vertical: true)
                     // What the core keeps to while a step is handed over: no input is sent. It still reads
                     // the screen (that is how it sees the step is over), so the card does not say it looks away.
-                    Text("I’m not tapping or typing while it’s your turn.").font(.allo(.subheadline)).fixedSize(horizontal: false, vertical: true)
+                    Text("轮到你了，我不点击也不输入。").font(.allo(.subheadline)).fixedSize(horizontal: false, vertical: true)
                 }
                 .foregroundStyle(Tint.amberInk)
                 .frame(maxWidth: .infinity, alignment: .leading)

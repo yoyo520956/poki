@@ -728,7 +728,7 @@ struct ChatTranscript<Footer: View>: View {
                                             : .opacity.combined(with: .scale(scale: 0.8, anchor: .bottomLeading)))
                 }
                 if canRetry {
-                    Button("Try Again", systemImage: "arrow.clockwise", action: retry)
+                    Button("再试一次", systemImage: "arrow.clockwise", action: retry)
                         .buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.small).tint(Color(.label))
                         .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 4).padding(.bottom, 6)
                 }
@@ -841,7 +841,7 @@ struct ChatTranscript<Footer: View>: View {
             // your grey one. Every request comes through ask_poki, an MCP tool.
             VStack(alignment: .trailing, spacing: 5) {
                 if startsRun(i) || i == 0 {
-                    Text("\(from) asked over MCP").font(.allo(.caption2, .medium)).foregroundStyle(Color(.secondaryLabel)).padding(.trailing, 4)
+                    Text("\(from) 通过 MCP 问的").font(.allo(.caption2, .medium)).foregroundStyle(Color(.secondaryLabel)).padding(.trailing, 4)
                 }
                 MessageBubble(direction: .guest, text: text, tail: isLast(i, poki: false))
             }
@@ -1846,7 +1846,7 @@ struct ComposerInputView: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Stop Dictation"))
         .accessibilityShowsLargeContentViewer {
-            Label("Stop Dictation", systemImage: "mic.fill")
+            Label("停止听写", systemImage: "mic.fill")
         }
     }
 
@@ -1890,7 +1890,7 @@ struct ComposerInputView: View {
         } label: {
             HStack(spacing: 5) {
                 Group {
-                    if let name { Text(verbatim: name) } else if hasModel { Text("Model") } else { Text("Add Model") }
+                    if let name { Text(verbatim: name) } else if hasModel { Text("模型") } else { Text("添加模型") }
                 }
                 .foregroundStyle(Color(.label))
                 .lineLimit(1)
@@ -1954,7 +1954,7 @@ struct ComposerInputView: View {
         .accessibilityAddTraits(adding ? .isSelected : [])
         .accessibilityIdentifier("\(controlIdentifierPrefix).plus")
         .accessibilityShowsLargeContentViewer {
-            Label("Add Apps, Photos or Files", systemImage: "plus")
+            Label("添加应用、照片或文件", systemImage: "plus")
         }
     }
 
@@ -2141,7 +2141,7 @@ struct ComposerInputView: View {
         }
         .contextMenu {
             if !running, hasText {
-                Button("New Line", systemImage: "return") {
+                Button("换行", systemImage: "return") {
                     input.append("\n")
                     focused = true
                 }

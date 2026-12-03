@@ -63,7 +63,7 @@ struct VoicePage: View {
                     if Self.sample == .working || !model.approvals.isEmpty {
                         HStack(spacing: 6) {
                             Capsule().fill(Color(hex: 0x0A2F6B)).frame(width: 22, height: 8)
-                            Text("Waiting for you to approve in the Dynamic Island").font(.allo(size: 13, relativeTo: .footnote)).foregroundStyle(.white.opacity(0.72))
+                            Text("等你在灵动岛批准").font(.allo(size: 13, relativeTo: .footnote)).foregroundStyle(.white.opacity(0.72))
                         }
                         .padding(.top, 18)
                     }
