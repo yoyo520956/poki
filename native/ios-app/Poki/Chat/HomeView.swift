@@ -365,7 +365,7 @@ struct ChatTopBar: View {
 
     private func glyph(_ symbol: String, dim: Bool = false) -> some View {
         Image(systemName: symbol)
-            .font(.allo(.body, .semibold))
+            .font(.allo(.body, .bold))
             .foregroundStyle(Color(.label).opacity(dim ? 0.35 : 1))
             .frame(width: sizes.button, height: sizes.button)
             .contentShape(.circle)

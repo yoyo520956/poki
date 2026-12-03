@@ -62,7 +62,7 @@ struct SensesShareCard: View {
     @ViewBuilder private var icons: some View {
         let apps = share.apps.prefix(3).map(\.app)
         if apps.isEmpty {
-            Image(systemName: "clock.arrow.circlepath").font(.allo(.body, .semibold)).foregroundStyle(Color(.secondaryLabel))
+            Image(systemName: "clock.arrow.circlepath").font(.allo(.body, .bold)).foregroundStyle(Color(.secondaryLabel))
                 .frame(width: 32, height: 32).background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 8, style: .continuous))
         } else {
             HStack(spacing: -12) {

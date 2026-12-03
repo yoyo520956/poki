@@ -109,7 +109,7 @@ struct MemoryItemRow: View {
         case .memory, .habit:
             // caption2 is the 11 points of the design at the default size, and grows with the text.
             let source = HStack(spacing: 4) {
-                Image(systemName: item.source.symbol).font(.allo(.caption2, .semibold))
+                Image(systemName: item.source.symbol).font(.allo(.caption2, .bold))
                     .foregroundStyle(item.source.isOwners ? Color(.label) : item.source == .unknown ? Color(.secondaryLabel) : Tint.blueText)
                 Text(item.source.label).font(.allo(.footnote, .semibold)).foregroundStyle(Color(.secondaryLabel)).fixedSize()
             }
@@ -209,7 +209,7 @@ struct MemorySourceValue: View {
                 } label: {
                     HStack(spacing: 4) {
                         Text("\(heard.app.map(MemoryFormat.appName) ?? "Poki"), \(MemoryFormat.moment(heard.at))")
-                        Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
+                        Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold))
                     }
                     .font(.allo(.subheadline))
                     .foregroundStyle(Tint.blueText)
@@ -249,7 +249,7 @@ struct MemoryPill: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                if let symbol { Image(systemName: symbol).font(.system(size: 13, weight: .semibold)) }
+                if let symbol { Image(systemName: symbol).font(.system(size: 13, weight: .bold)) }
                 Text(title).font(.allo(.subheadline, .semibold)).lineLimit(1)
             }
             .foregroundStyle(solid ? Color.white : tint)
@@ -437,7 +437,7 @@ struct MemoryAppPicker: View {
                 .foregroundStyle(Color(.label))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if selection?.lowercased() == app?.lowercased() {
-                    Image(systemName: "checkmark").font(.allo(.body, .semibold)).foregroundStyle(Tint.blueText)
+                    Image(systemName: "checkmark").font(.allo(.body, .bold)).foregroundStyle(Tint.blueText)
                         .accessibilityLabel(Text("已选择"))
                 }
             }
@@ -465,7 +465,7 @@ struct MemoryAddRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 10) {
-                Image(systemName: "plus").font(.system(size: 16, weight: .semibold))
+                Image(systemName: "plus").font(.system(size: 16, weight: .bold))
                 Text("Add Memory").font(.allo(.body))
             }
             .foregroundStyle(Tint.blueText)
@@ -496,7 +496,7 @@ struct MemoryPageCard: View {
                         Text(verbatim: item.text).font(.allo(.body)).foregroundStyle(Color(.label))
                             .frame(maxWidth: .infinity, alignment: .leading)
                         if item.locked {
-                            Image(systemName: "lock.fill").font(.allo(.caption, .semibold)).foregroundStyle(Color(.secondaryLabel))
+                            Image(systemName: "lock.fill").font(.allo(.caption, .bold)).foregroundStyle(Color(.secondaryLabel))
                                 .accessibilityLabel(Text("已锁定"))
                         }
                     }
@@ -585,7 +585,7 @@ struct MemoryPageEditRow: View {
     var body: some View {
         Button { editing = true } label: {
             HStack(spacing: 10) {
-                Image(systemName: "doc.text").font(.system(size: 16, weight: .semibold))
+                Image(systemName: "doc.text").font(.system(size: 16, weight: .bold))
                 Text("Edit Page").font(.allo(.body))
             }
             .foregroundStyle(Tint.blueText)
@@ -615,7 +615,7 @@ struct MemoryChatRow: View {
             if let url = link.url { openURL(url) }
         } label: {
             HStack(spacing: 10) {
-                Image(systemName: "bubble.left").font(.system(size: 16, weight: .semibold))
+                Image(systemName: "bubble.left").font(.system(size: 16, weight: .bold))
                 Text("在聊天里告诉 Poki").font(.allo(.body))
             }
             .foregroundStyle(Tint.blueText)
@@ -636,7 +636,7 @@ struct MemoryChatRow: View {
 struct AboutTile: View {
     var size: CGFloat
     var body: some View {
-        Image(systemName: "person").font(.system(size: size * 0.5, weight: .semibold)).foregroundStyle(Tint.blueText)
+        Image(systemName: "person.fill").font(.system(size: size * 0.5, weight: .bold)).foregroundStyle(Tint.blueText)
             .frame(width: size, height: size)
             .background(Tint.blueSoft, in: .rect(cornerRadius: size * 0.23, style: .continuous))
             .accessibilityHidden(true)
@@ -647,7 +647,7 @@ struct AboutTile: View {
 struct OtherTile: View {
     var size: CGFloat
     var body: some View {
-        Image(systemName: "square.grid.2x2").font(.system(size: size * 0.5)).foregroundStyle(Color(.secondaryLabel))
+        Image(systemName: "square.grid.2x2").font(.system(size: size * 0.5, weight: .bold)).foregroundStyle(Color(.secondaryLabel))
             .frame(width: size, height: size)
             .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: size * 0.23, style: .continuous))
             .accessibilityHidden(true)

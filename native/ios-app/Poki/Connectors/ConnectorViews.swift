@@ -184,7 +184,7 @@ struct ConnectorDetailView: View {
                                 newName = account.label
                                 renaming = account
                             }
-                            Button("移除账户", systemImage: "trash", role: .destructive) { store.remove(account) }
+                            Button("移除账户", systemImage: "trash.fill", role: .destructive) { store.remove(account) }
                         }
                     }
                     if connector.sign == .token {
@@ -225,7 +225,7 @@ struct ConnectorDetailView: View {
                         Button(role: .destructive) {
                             store.remove(connector)
                             dismiss()
-                        } label: { Label("移除连接器", systemImage: "trash") }
+                        } label: { Label("移除连接器", systemImage: "trash.fill") }
                     } header: {
                         Group {
                             SettingsHeader("Server")
@@ -343,7 +343,7 @@ struct ConnectorAccountView: View {
                     Button(role: .destructive) {
                         store.remove(account)
                         dismiss()
-                    } label: { Label("移除账户", systemImage: "trash") }
+                    } label: { Label("移除账户", systemImage: "trash.fill") }
                 }
             }
             .navigationTitle(store.title(account))

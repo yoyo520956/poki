@@ -27,7 +27,7 @@ struct SettingsEntryButton: View {
             Button { if !sliding { open() } } label: {
                 // The dot inside the label, so the glass draws it rather than covering it.
                 ZStack(alignment: .topTrailing) {
-                    Image(systemName: "gearshape")
+                    Image(systemName: "gearshape.fill")
                         .font(.allo(.body, .semibold))
                         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                         .foregroundStyle(Tint.sidebarInk)
@@ -45,7 +45,7 @@ struct SettingsEntryButton: View {
             .accessibilityValue(needsYou ? Text("需要你处理") : Text(verbatim: ""))
             .accessibilityIdentifier("threads.settings")
             .accessibilityShowsLargeContentViewer {
-                Label("Settings", systemImage: "gearshape")
+                Label("Settings", systemImage: "gearshape.fill")
             }
         }
     }

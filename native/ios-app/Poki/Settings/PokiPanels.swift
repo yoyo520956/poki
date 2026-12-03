@@ -48,7 +48,7 @@ struct PokiAskBar: View {
             if hasText {
                 // A plain symbol in Poki's blue, not a blue ground under a white one.
                 Button(action: send) {
-                    Image(systemName: "arrow.up.right").font(.allo(.body, .semibold)).foregroundStyle(Tint.blueText)
+                    Image(systemName: "arrow.up.right").font(.allo(.body, .bold)).foregroundStyle(Tint.blueText)
                         .frame(width: 32, height: 32).contentShape(.rect)
                 }
                 .buttonStyle(.plain)

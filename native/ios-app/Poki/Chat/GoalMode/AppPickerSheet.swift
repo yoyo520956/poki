@@ -48,6 +48,7 @@ struct AppPickerSheet: View {
                         pick("")
                     } label: {
                         Label("由 AI 自己决定", systemImage: "sparkles")
+                            .font(.body.weight(.bold))
                             .foregroundStyle(Color(.label))
                     }
                 } footer: {

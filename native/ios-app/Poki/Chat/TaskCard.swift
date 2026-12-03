@@ -464,7 +464,7 @@ private struct ShotWithheld: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
         VStack(spacing: 6) {
-            Image(systemName: "lock").font(.system(size: 16, weight: .medium))
+            Image(systemName: "lock.fill").font(.system(size: 16, weight: .medium))
             Text("未显示").font(.allo(.caption2, .medium)).multilineTextAlignment(.center)
         }
         .foregroundStyle(Color(.tertiaryLabel))
@@ -743,7 +743,7 @@ struct TurnCard: View {
                 PokiAvatar(size: 48, mood: .yourTurn)
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Image(systemName: "lock").font(.allo(.subheadline, .semibold)).accessibilityHidden(true)
+                        Image(systemName: "lock.fill").font(.allo(.subheadline, .bold)).accessibilityHidden(true)
                         Text("轮到你了").font(.allo(.headline))
                     }
                     // The reason comes as a phrase with no stop; a sentence follows it.

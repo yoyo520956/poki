@@ -225,7 +225,7 @@ extension ApprovalClassifier.Mode {
                 .font(.system(size: size, weight: .medium))
                 .foregroundStyle(.secondary)
         case .confirm:
-            Image(systemName: "checkmark.circle")
+            Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: size, weight: .medium))
                 .foregroundStyle(.secondary)
         case .off:

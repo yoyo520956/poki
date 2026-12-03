@@ -202,7 +202,7 @@ struct SessionsView: View {
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             if !inDrawer {
                 if !session.live, sampleHome == nil {
-                    Button("Delete", systemImage: "trash", role: .destructive) { store.delete(session.id) }
+                    Button("Delete", systemImage: "trash.fill", role: .destructive) { store.delete(session.id) }
                 }
                 if !session.live, sampleHome == nil {
                     Button("Archive", systemImage: "archivebox") { store.archive(session.id) }.tint(Tint.blue)
@@ -214,7 +214,7 @@ struct SessionsView: View {
             Button("Rename", systemImage: "pencil") { startRename(session) }
             if !session.live, sampleHome == nil {
                 Button("Archive", systemImage: "archivebox") { store.archive(session.id) }
-                Button("Delete", systemImage: "trash", role: .destructive) { store.delete(session.id) }
+                Button("Delete", systemImage: "trash.fill", role: .destructive) { store.delete(session.id) }
             }
         }
     }

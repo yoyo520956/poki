@@ -68,7 +68,7 @@ struct ApprovalsSections: View {
                         Slider(value: stop, in: 0...Double(levels.count - 1), step: 1) {
                             Text("确认严格度")
                         } minimumValueLabel: {
-                            Image(systemName: "bolt").foregroundStyle(.secondary).accessibilityLabel(Text("询问最少"))
+                            Image(systemName: "bolt.fill").foregroundStyle(.secondary).accessibilityLabel(Text("询问最少"))
                         } maximumValueLabel: {
                             Image(systemName: "lock.shield").foregroundStyle(.secondary).accessibilityLabel(Text("询问最多"))
                         }

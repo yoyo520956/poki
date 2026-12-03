@@ -348,7 +348,7 @@ struct ActionLogView: View {
     @ViewBuilder private func badge(_ caller: String?, ok: Bool, approval: Bool, observing: Bool = false) -> some View {
         if observing {
             Image(systemName: "eye")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.system(size: 13, weight: .bold))
                 .foregroundStyle(Tint.blueText)
                 .frame(width: 28, height: 28)
                 .background(Circle().fill(Tint.blue.opacity(0.14)))

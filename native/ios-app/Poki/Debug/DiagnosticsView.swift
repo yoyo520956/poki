@@ -134,7 +134,7 @@ struct LogView: View {
                 Menu {
                     Button("Copy Log", systemImage: "doc.on.doc") { UIPasteboard.general.string = log.text }
                     ShareLink(item: log.text, subject: Text("Poki log")) { Label("Share Log", systemImage: "square.and.arrow.up") }
-                    Button("Clear", systemImage: "trash", role: .destructive) { log.clear() }
+                    Button("Clear", systemImage: "trash.fill", role: .destructive) { log.clear() }
                 } label: {
                     Image(systemName: "ellipsis.circle").accessibilityLabel(Text("更多"))
                 }

@@ -130,7 +130,7 @@ struct HistoryPage: View {
                     NavigationLink {
                         HistoryGate(whenOff: true) { ScreenHistorySettingsView().settingsPage() }
                     } label: {
-                        Label("屏幕记录设置", systemImage: "gearshape")
+                        Label("屏幕记录设置", systemImage: "gearshape.fill")
                     }
                     .accessibilityIdentifier("senses.settings")
                 }

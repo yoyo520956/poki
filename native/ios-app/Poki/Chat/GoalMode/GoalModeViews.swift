@@ -8,7 +8,7 @@ struct GoalModeBarButton: View {
     var body: some View {
         Button(action: open) {
             Image(systemName: armed ? "bullseye" : "target")
-                .font(.allo(.title3, .semibold))
+                .font(.allo(.title3, .bold))
                 .foregroundStyle(armed ? Color.orange : Color(.label).opacity(0.55))
                 .frame(width: 36, height: 36)
                 .contentShape(.circle)
@@ -37,7 +37,7 @@ struct GoalModeSheet: View {
         NavigationStack {
             Form {
                 // 运行状态放最顶：打开面板就知道 AI 干到哪一步，不用滚到底部。
-                if controller.running {
+                if controller.running || controller.watchdogArmed {
                     Section("运行状态") {
                         HStack {
                             Text("阶段")
@@ -66,11 +66,11 @@ struct GoalModeSheet: View {
                     } label: {
                         Label("启动目标模式", systemImage: "play.fill")
                     }
-                    .disabled(objective.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || controller.running)
+                    .disabled(objective.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || controller.running || controller.watchdogArmed)
                 } header: {
                     Text("目标")
                 } footer: {
-                    Text("AI 先只出 3-8 步计划等你确认，确认后才逐条动屏幕、每步写下证据，全部完成以【目标完成】收尾。")
+                    Text("说一句目标就行：AI 自己选应用、出计划、一步步做完，最后会自己停下。不用等任何确认。")
                 }
 
                 Section {
@@ -105,7 +105,7 @@ struct GoalModeSheet: View {
                 }
 
                 // 运行中才有：手动兜底停止。正常收尾由 agent 自己完成并停下。
-                if controller.running {
+                if controller.running || controller.watchdogArmed {
                     Section {
                         Button(role: .destructive) {
                             stopped()
@@ -125,12 +125,13 @@ struct GoalModeSheet: View {
                 }
             }
         }
+        .liftModal()
     }
 
     private var statusLine: String {
-        guard controller.running else { return "未启动" }
+        guard controller.running || controller.watchdogArmed else { return "未启动" }
         switch controller.phase {
-        case .planning: return "规划中，等确认"
+        case .planning: return "规划中"
         case .executing: return "执行中"
         }
     }

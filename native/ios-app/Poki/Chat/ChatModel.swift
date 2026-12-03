@@ -444,6 +444,12 @@ final class ChatModel {
     }
 
     private var userChoseConversation = false
+    /// 无感全自动：新对话置位；本会话第一句用户消息直接当目标启动（arm 看门狗+发
+    /// kickoff），不弹面板、不手动启用。启动后清零，后续消息回归普通对话。
+    var goalAuto = false
+    /// 新对话默认全自动模式：新建会话时置位，顶栏监听到就弹出目标面板，
+    /// 用户说一句话即进入全自动执行态（不需要手动启用目标模式）。
+    var goalSheetRequested = false
     private(set) var hasDraft = false
 
     func setDraftActivity(_ active: Bool) {
@@ -506,6 +512,8 @@ final class ChatModel {
 
     func newConversation() {
         userChoseConversation = true
+        goalAuto = true
+        goalSheetRequested = true
         stop()
         if isDemo { entries = [ChatEntry(.time(Date()))] + greeting.dropFirst(); return }
         loop = nil
@@ -574,7 +582,25 @@ final class ChatModel {
     func send(_ text: String, inSplitView: Bool = false) {
         // Words typed while a question waits are the owner's own answer to it.
         if waitingQuestion != nil { answer(text, picked: false); return }
+        // 无感全自动：新对话的第一句话直接当目标启动——不弹面板、不手动启用，
+        // arm 看门狗+发 kickoff 一气说完，用户界面无感知。
+        if goalAuto, !running, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            goalAuto = false
+            beginGoalSeamless(text)
+        }
         send(text, again: false, inSplitView: inSplitView)
+    }
+
+    /// 无感启动目标模式：把用户的第一句话当目标。与面板手动启动同一份契约
+    /// （GoalPrompts.kickoff + 看门狗催命），区别只是不需要人填表点按钮。
+    private func beginGoalSeamless(_ text: String) {
+        let spec = GoalSpec(app: "", objective: text, interval: 5)
+        watchdog.arm(goal: spec.objective,
+                     keepAlive: GoalPrompts.keepAlive(spec: spec, reason: "", step: ""),
+                     interval: spec.interval)
+        // 收起 Poki 自己的键盘，别挡住被控屏幕。
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        send(GoalPrompts.kickoff(spec: spec))
     }
 
     /// A task Voice dictation sends: Voice waits for the task's end to speak the reply, and nobody looks

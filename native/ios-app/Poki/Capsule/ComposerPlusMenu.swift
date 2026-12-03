@@ -90,7 +90,7 @@ struct ComposerPlusMenu: View {
                             }
                             .overlay {
                                 Image(systemName: "square.grid.2x2")
-                                    .font(.system(size: 17, weight: .semibold))
+                                    .font(.system(size: 17, weight: .bold))
                                     .foregroundStyle(Color(.label).opacity(0.92))
                             }
                             .frame(width: iconSize, height: iconSize)
@@ -157,7 +157,7 @@ struct ComposerPlusMenu: View {
         Button { action() } label: {
             HStack(spacing: 12) {
                 Image(systemName: symbol)
-                    .font(.system(size: 17, weight: .regular))
+                    .font(.system(size: 17, weight: .bold))
                     .frame(width: actionIconColumnWidth, alignment: .center)
                 Text(title)
                     .font(.allo(.body))

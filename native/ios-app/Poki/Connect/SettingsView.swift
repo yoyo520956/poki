@@ -93,7 +93,7 @@ struct SettingsHome: View {
                     }
                     .disabled(model.relayAddress == nil)
                     .swipeActions { Button("Revoke", role: .destructive) { model.revoke(secret) } }
-                    .contextMenu { Button("Revoke Access", systemImage: "xmark.circle", role: .destructive) { model.revoke(secret) } }
+                    .contextMenu { Button("Revoke Access", systemImage: "xmark.circle.fill", role: .destructive) { model.revoke(secret) } }
                 }
                 Button(action: add) {
                     Label { Text("Add Agent") } icon: { Image(systemName: "plus.circle.fill").foregroundStyle(.blue) }

@@ -90,7 +90,7 @@ struct ComputersSection: View {
                     }
                     .accessibilityIdentifier("agents.computer")
                     .swipeActions { Button("忘记", role: .destructive) { access.forget(known.id) } }
-                    .contextMenu { Button("Forget This Computer", systemImage: "xmark.circle", role: .destructive) { access.forget(known.id) } }
+                    .contextMenu { Button("Forget This Computer", systemImage: "xmark.circle.fill", role: .destructive) { access.forget(known.id) } }
                 }
             } header: {
                 Group {

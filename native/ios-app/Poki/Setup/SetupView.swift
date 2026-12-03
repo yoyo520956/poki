@@ -239,7 +239,7 @@ private struct OpenSettingsRow: View {
     var body: some View {
         Button { openSettings(model, for: step) } label: {
             HStack(spacing: 10) {
-                Image(systemName: "gear").font(.system(size: 17)).frame(width: 18)
+                Image(systemName: "gear").font(.system(size: 17, weight: .bold)).frame(width: 18)
                 Text("打开“设置”").site(17, line: 22).frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.vertical, 13).padding(.horizontal, 16).contentShape(.rect)
@@ -285,7 +285,7 @@ private struct NoteLine: View {
     var text: String
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Image(systemName: symbol).font(.system(size: 13, weight: .semibold)).foregroundStyle(color)
+            Image(systemName: symbol).font(.system(size: 13, weight: .bold)).foregroundStyle(color)
             Text(text).site(15, line: 20).fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -473,7 +473,7 @@ private struct LoopbackPage: View {
                 }
             }
             Spacer()
-            if chosen { Image(systemName: "checkmark").font(.allo(.body, .semibold)).foregroundStyle(.tint) }
+            if chosen { Image(systemName: "checkmark").font(.allo(.body, .bold)).foregroundStyle(.tint) }
         }
         .contentShape(.rect)
         .accessibilityAddTraits(chosen ? .isSelected : [])
@@ -618,7 +618,7 @@ private struct PairingPage: View {
                     if let verifiedAt = model.pairingVerifiedAt {
                         Label(AppLocalization.text(LocalizedStringResource("Paired. The phone accepted it at \(verifiedAt.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(AppLocalization.locale))).")), systemImage: "checkmark.seal.fill")
                     } else {
-                        Label("尚未验证", systemImage: "clock").foregroundStyle(.secondary)
+                        Label("尚未验证", systemImage: "clock.fill").foregroundStyle(.secondary)
                     }
                 }
             } else if SetupStep.onDevicePairing {
@@ -675,7 +675,7 @@ private struct PairingPage: View {
             }
             .settingsFooter()
         }
-        .sheet(isPresented: $scanning) { PairingScannerSheet().outsideStartFlow() }
+        .sheet(isPresented: $scanning) { PairingScannerSheet().outsideStartFlow().liftModal() }
         // Poki Setup on a computer may be writing the file into Poki right now.
         .task { while !Task.isCancelled { model.lookForHandedPairing(); try? await Task.sleep(for: .seconds(3)) } }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.propertyList, .xml, .data]) { result in
@@ -799,7 +799,7 @@ struct SetupChecklist: View {
         .listStyle(.insetGrouped)
         .navigationTitle(AppLocalization.text("设置"))
         .onAppear { model.loopback.resume() }
-        .background(EmptyView().sheet(isPresented: Binding(get: { model.signer.needsCodeSheet && !detailsOpen }, set: { model.signer.needsCodeSheet = $0 })) { VerificationCodeSheet() })
+        .background(EmptyView().sheet(isPresented: Binding(get: { model.signer.needsCodeSheet && !detailsOpen }, set: { model.signer.needsCodeSheet = $0 })) { VerificationCodeSheet().liftModal() })
     }
 }
 

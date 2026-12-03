@@ -260,7 +260,7 @@ struct PokiDetailsView: View {
                     .settingsPage()
             }
             .onReceive(NotificationCenter.default.publisher(for: ModelKeys.changed)) { _ in modelVersion += 1 }
-            .sheet(isPresented: Bindable(model.signer).needsCodeSheet) { VerificationCodeSheet() }
+            .sheet(isPresented: Bindable(model.signer).needsCodeSheet) { VerificationCodeSheet().liftModal() }
         }
     }
 
@@ -583,12 +583,12 @@ private struct ConversationsSettingsView: View {
                         }
                         .buttonStyle(.plain)
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            Button("Delete", systemImage: "trash", role: .destructive) { store.delete(session.id) }
+                            Button("Delete", systemImage: "trash.fill", role: .destructive) { store.delete(session.id) }
                             Button("Unarchive", systemImage: "tray.and.arrow.up") { store.unarchive(session.id) }.tint(Tint.blue)
                         }
                         .contextMenu {
                             Button("Unarchive", systemImage: "tray.and.arrow.up") { store.unarchive(session.id) }
-                            Button("Delete", systemImage: "trash", role: .destructive) { store.delete(session.id) }
+                            Button("Delete", systemImage: "trash.fill", role: .destructive) { store.delete(session.id) }
                         }
                         .accessibilityIdentifier("archived.row")
                     }
@@ -749,6 +749,7 @@ struct SetupSettingsPage: View {
         .onAppear { model.loopback.resume(); model.diskImage.notice() }
         .sheet(isPresented: $showsAutoUnlockPasscode) {
             AutoUnlockPasscodeForm(setting: model.autoUnlock)
+                .liftModal()
         }
     }
 }
@@ -1175,6 +1176,7 @@ struct ApprovalsSettingsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showsAutoUnlockPasscode) {
             AutoUnlockPasscodeForm(setting: model.autoUnlock)
+                .liftModal()
         }
     }
 }
@@ -1298,7 +1300,7 @@ struct AgentsAndRelayView: View {
                     }
                     .swipeActions { Button("Revoke", role: .destructive) { model.revoke(secret) } }
                     // 752's Agents and Relay had it too: a long press revokes.
-                    .contextMenu { Button("Revoke Access", systemImage: "xmark.circle", role: .destructive) { model.revoke(secret) } }
+                    .contextMenu { Button("Revoke Access", systemImage: "xmark.circle.fill", role: .destructive) { model.revoke(secret) } }
                 }
                 Button(action: add) {
                     SettingsLabel { Text("Add Agent") } icon: { Image(systemName: "plus") }

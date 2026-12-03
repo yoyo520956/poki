@@ -167,7 +167,7 @@ struct SignerActivityRows: View {
             Section { problem(Text("Poki couldn’t check for updates. Check your internet connection and try again.")) }
         } else if signer.latest?.source_notice != nil {
             Section {
-                Label { Text("The primary download server is unavailable. Poki is using a backup server for this update.") } icon: { Image(systemName: "info.circle") }
+                Label { Text("The primary download server is unavailable. Poki is using a backup server for this update.") } icon: { Image(systemName: "info.circle.fill") }
                     .labelStyle(.titleAndIcon)
                     .foregroundStyle(Color(.secondaryLabel))
             }
@@ -502,7 +502,7 @@ private struct ChoiceRow: View {
                 title.foregroundStyle(Color(.label))
                 Spacer()
                 if selected {
-                    Image(systemName: "checkmark").font(.allo(.body, .semibold)).foregroundStyle(Tint.blueText)
+                    Image(systemName: "checkmark").font(.allo(.body, .bold)).foregroundStyle(Tint.blueText)
                         .accessibilityHidden(true)
                 }
             }

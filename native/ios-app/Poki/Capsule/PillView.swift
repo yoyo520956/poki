@@ -60,7 +60,7 @@ struct PillView: View {
                 if let symbol = data.app.symbol {
                     // A connector: its symbol on Poki's blue, in the icon's shape.
                     Image(systemName: symbol)
-                        .font(.system(size: metrics.icon * 0.55, weight: .semibold))
+                        .font(.system(size: metrics.icon * 0.55, weight: .bold))
                         .foregroundStyle(.white)
                         .frame(width: metrics.icon, height: metrics.icon)
                         .background(Tint.blue)

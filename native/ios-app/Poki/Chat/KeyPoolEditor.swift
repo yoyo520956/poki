@@ -61,7 +61,7 @@ struct KeyPoolSection: View {
                 if testing == slot.id {
                     ProgressView()
                 } else {
-                    Button { test(slot) } label: { Image(systemName: "bolt") }
+                    Button { test(slot) } label: { Image(systemName: "bolt.fill") }
                         .buttonStyle(.borderless)
                         .disabled(!canTest(slot))
                 }

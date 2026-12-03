@@ -28,6 +28,9 @@ final class GoalModeController {
     /// 看门狗已催次数（面板显示用）。
     var watchdogTicks: Int { watchdog.ticks }
 
+    /// 看门狗的 arm 状态：无感启动（不经面板）时面板也要显示运行态。
+    var watchdogArmed: Bool { watchdog.armed }
+
     /// 启动目标模式：发 kickoff 一条 synthetic 消息，直接进入执行态并 arm 看门狗。
     /// 全自动契约：agent 自己出计划、自己往下执行，不等人确认；看门狗只在它卡住时催。
     func begin(spec: GoalSpec) {

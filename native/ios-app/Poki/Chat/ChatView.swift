@@ -229,6 +229,7 @@ struct ChatView: View {
                 }
                 ComposerInputView(input: draft, focused: $writing, adding: $adding,
                                   settingsPresented: $composerSettingsPresented, running: busy,
+                                  goalReady: chat.goalAuto,
                                   answering: chat.waitingQuestion?.other == true,
                                   waitingForAnswer: chat.waitingQuestion != nil,
                                   progress: progress, restarts: restarts, conversationID: chat.sessionID,
@@ -312,7 +313,7 @@ struct ChatView: View {
                             stopAsking: approval.offersStopAsking ? { model.stopAsking(approval) } : nil)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
         } else if model.passcodeHint {
-            Label(Self.local(AppModel.handoffWording(.automationPasscode)), systemImage: "lock")
+            Label(Self.local(AppModel.handoffWording(.automationPasscode)), systemImage: "lock.fill")
                 .font(.allo(.callout)).padding(12)
                 .frame(maxWidth: .infinity)
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
@@ -732,6 +733,12 @@ struct ChatTranscript<Footer: View>: View {
                         .buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.small).tint(Color(.label))
                         .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 4).padding(.bottom, 6)
                 }
+                // 实时监视卡：任务/看门狗运行期间显示，让用户实时看见 AI 点了屏幕哪里。
+                if chat.watchdog.armed {
+                    AgentWatchCard()
+                        .padding(.top, 6).padding(.bottom, 6)
+                        .transition(.opacity.combined(with: .move(edge: .top)))
+                }
                 footer()
             }
             .scrollTargetLayout()
@@ -1008,7 +1015,7 @@ private struct NewestButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: "arrow.down")
-                .font(.allo(.body, .semibold))
+                .font(.allo(.body, .bold))
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .foregroundStyle(Color(.label))
                 .frame(width: controlSize.side, height: controlSize.side)
@@ -1094,7 +1101,7 @@ enum StatusGlyph: Equatable {
         case .ok: Image(systemName: "checkmark").font(.allo(.caption2, .bold)).foregroundStyle(Tint.green)
         case .failed: Image(systemName: "xmark").font(.allo(.caption2, .bold)).foregroundStyle(Tint.red)
         case .working: ProgressView().controlSize(.mini)
-        case .warning: Image(systemName: "exclamationmark.triangle.fill").font(.allo(.caption2)).foregroundStyle(Tint.amber)
+        case .warning: Image(systemName: "exclamationmark.triangle.fill").font(.allo(.caption2, .bold)).foregroundStyle(Tint.amber)
         // The Dynamic Island, small.
         case .island: Capsule().fill(Color(hex: 0x1C1C1E)).frame(width: 22, height: 8)
         case .none: EmptyView()
@@ -1284,7 +1291,7 @@ struct ApprovalNoteCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
-                Image(systemName: symbol).font(.allo(.subheadline, .semibold)).foregroundStyle(tint)
+                Image(systemName: symbol).font(.allo(.subheadline, .bold)).foregroundStyle(tint)
                 Text(verbatim: title).font(.allo(.footnote, .semibold)).foregroundStyle(tint)
                 Spacer(minLength: 4)
                 if note.state == .asking, note.byModel {
@@ -1393,6 +1400,8 @@ struct ComposerInputView: View {
     @Binding var adding: Bool
     @Binding var settingsPresented: Bool
     var running: Bool
+    /// 新对话的无感全自动待命态：第一句话直接当目标跑，占位符换成提示文案。
+    var goalReady = false
     /// A question from Poki waits and takes the owner's own words: what is typed is the answer, sent
     /// with the arrow while the task keeps running.
     var answering = false
@@ -1578,7 +1587,7 @@ struct ComposerInputView: View {
                             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("composer")) } action: { fieldFrame = $0 }
                             .overlay(alignment: .topLeading) {
                                 if input.isEmpty {
-                                    Text(dictation.on ? "Listening…" : answering ? "Type another answer" : attachments.isEmpty ? "Message Poki" : "Add a message")
+                                    Text(dictation.on ? "Listening…" : answering ? "Type another answer" : goalReady ? "说一句话，我帮你跑完" : attachments.isEmpty ? "Message Poki" : "Add a message")
                                         .foregroundStyle(Tint.homePlaceholder).lineLimit(1)
                                         .padding(.top, 6)
                                         .overlay(alignment: .leading) {
@@ -1709,7 +1718,7 @@ struct ComposerInputView: View {
             guard allAppsAfterAdding else { return }
             allAppsAfterAdding = false
             showingAllApps = true
-        }) { addSheet }
+        }) { addSheet.liftModal() }
         .onAppear { _ = MCPConnectors.shared }
         .onChange(of: focused) { _, now in if !now { mentions.update(nil) } }
         .sheet(isPresented: $showingAllApps, onDismiss: {
@@ -1728,6 +1737,7 @@ struct ComposerInputView: View {
                 },
                 onClose: { showingAllApps = false }
             )
+            .liftModal()
         }
         .onChange(of: conversationID) {
             resumeEditing = false
@@ -1895,7 +1905,7 @@ struct ComposerInputView: View {
                 .foregroundStyle(Color(.label))
                 .lineLimit(1)
                 Image(systemName: "chevron.down")
-                    .font(.caption.weight(.semibold))
+                    .font(.caption.weight(.bold))
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
             }

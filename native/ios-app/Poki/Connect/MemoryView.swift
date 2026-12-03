@@ -158,7 +158,7 @@ struct MemoryView: View {
                 ShareLink(item: exportURL) { Label("导出记忆", systemImage: "square.and.arrow.up") }
             }
             Button { importing = true } label: { Label("导入记忆", systemImage: "square.and.arrow.down") }
-            Button(role: .destructive) { confirmClear = true } label: { Label("清除记忆", systemImage: "trash") }
+            Button(role: .destructive) { confirmClear = true } label: { Label("清除记忆", systemImage: "trash.fill") }
                 .accessibilityIdentifier("memory.clear")
         } label: {
             Image(systemName: "ellipsis")
@@ -464,7 +464,7 @@ extension View {
     /// Swipe left for Edit and Forget (a full swipe forgets), right for Lock or Unlock when locks are kept.
     func memorySwipes(_ item: MemoryItem, page: MemoryPageState, library: MemoryLibrary) -> some View {
         swipeActions(edge: .trailing, allowsFullSwipe: true) {
-            Button(role: .destructive) { MemoryForget.run(item.id, library: library) } label: { Label("忘记", systemImage: "trash") }
+            Button(role: .destructive) { MemoryForget.run(item.id, library: library) } label: { Label("忘记", systemImage: "trash.fill") }
             Button { page.start(item) } label: { Label("Edit", systemImage: "pencil") }
                 .tint(Color(.systemGray))
         }

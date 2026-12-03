@@ -53,7 +53,7 @@ struct MentionIcon: View {
         let shape = RoundedRectangle(cornerRadius: size * 0.225, style: .continuous)
         Group {
             if let symbol = capsule.symbol {
-                Image(systemName: symbol).font(.system(size: size * 0.5, weight: .semibold)).foregroundStyle(.white)
+                Image(systemName: symbol).font(.system(size: size * 0.5, weight: .bold)).foregroundStyle(.white)
                     .frame(width: size, height: size).background(Tint.blue)
             } else if let image = store.icon(capsule.id, dark: false) {
                 Image(uiImage: image).resizable().interpolation(.high)
