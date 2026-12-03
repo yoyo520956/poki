@@ -11,7 +11,7 @@ extension View {
                         in: RoundedRectangle(cornerRadius: corner, style: .continuous))
             .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
             .compositingGroup()
-            .shadow(.black.opacity(0.30), radius: 28, x: 0, y: 8)
+            .shadow(color: .black.opacity(0.30), radius: 28, x: 0, y: 8)
     }
 }
 

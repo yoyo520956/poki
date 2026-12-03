@@ -168,6 +168,7 @@ struct ChatView: View {
                                plan: chat.planSteps, app: sampleScene == nil ? chat.taskApp : ChatModel.Sample.app(sampleScene),
                                shot: shot, rise: reduceMotion || !(sampleScene == nil || sampleScene == "demo") ? nil : rise,
                                waitingQuestion: chat.waitingQuestion?.id, answer: { chat.answer($0, picked: true) }, otherAnswer: { writing = true },
+                               agentArmed: chat.watchdog.armed,
                                cardActions: cardActions) {
                     if let hint = currentSetupHint {
                         SetupHintLine(hint: hint, openSetupStep: openSetupStep, openSetup: openSetup, openModel: openModel)
@@ -694,6 +695,8 @@ struct ChatTranscript<Footer: View>: View {
     var rise: CGFloat? = nil
     /// The question the task under way waits on, and what its options and Other Answer do.
     var waitingQuestion: String? = nil
+    /// AI 正在控制屏幕（看门狗已 arm）：消息流顶部显示实时监视卡。
+    var agentArmed: Bool = false
     var answer: (String) -> Void = { _ in }
     var otherAnswer: () -> Void = {}
     /// What a result card can do here; nil where the conversation is only shown.
@@ -734,7 +737,7 @@ struct ChatTranscript<Footer: View>: View {
                         .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 4).padding(.bottom, 6)
                 }
                 // 实时监视卡：任务/看门狗运行期间显示，让用户实时看见 AI 点了屏幕哪里。
-                if chat.watchdog.armed {
+                if agentArmed {
                     AgentWatchCard()
                         .padding(.top, 6).padding(.bottom, 6)
                         .transition(.opacity.combined(with: .move(edge: .top)))
