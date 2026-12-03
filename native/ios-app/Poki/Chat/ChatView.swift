@@ -167,8 +167,8 @@ struct ChatView: View {
                                handedOver: model.handoffText != nil || sampleScene == "handoff",
                                plan: chat.planSteps, app: sampleScene == nil ? chat.taskApp : ChatModel.Sample.app(sampleScene),
                                shot: shot, rise: reduceMotion || !(sampleScene == nil || sampleScene == "demo") ? nil : rise,
-                               waitingQuestion: chat.waitingQuestion?.id, answer: { chat.answer($0, picked: true) }, otherAnswer: { writing = true },
-                               agentArmed: chat.watchdog.armed,
+                               waitingQuestion: chat.waitingQuestion?.id, agentArmed: chat.watchdog.armed,
+                               answer: { chat.answer($0, picked: true) }, otherAnswer: { writing = true },
                                cardActions: cardActions) {
                     if let hint = currentSetupHint {
                         SetupHintLine(hint: hint, openSetupStep: openSetupStep, openSetup: openSetup, openModel: openModel)
