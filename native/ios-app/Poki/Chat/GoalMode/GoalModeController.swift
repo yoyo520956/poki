@@ -1,9 +1,11 @@
 import Foundation
+import Observation
 
 /// 目标模式的控制器：把「两阶段提示词」和「看门狗催命」接在一起。它只通过注入的
 /// send 闭包发消息（UI 构造时读 ChatModel.send），不直接碰 ChatModel。
 /// rounds / stalls 计数字段本轮只做基础计数，不接模型 judge（收割留到下一轮）。
 @MainActor
+@Observable
 final class GoalModeController {
     /// 催命引擎：挂在 ChatModel 上，由 UI 在构造时注入。
     private let watchdog: TaskWatchdog

@@ -197,7 +197,7 @@ struct FallbackModelSection: View {
         } footer: {
             Group {
                 if !draft.routing.fallbackModelID.isEmpty {
-                    Text("A turn that no key of this service could carry goes to the model chosen here, once, and tells no one: the answer simply arrives. The next turn is back on this service's keys.")
+                    Text("这个服务所有 Key 都接不住的一轮，会转给这里选的模型一次，不声不响：回答照常到达。下一轮回到本服务的 Key。")
                 } else {
                     Text(AppLocalization.text(LocalizedStringResource("With no other service chosen, a turn that every key is resting waits as long as the owner set, then shows what the service said.")))
                 }
