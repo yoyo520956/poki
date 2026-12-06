@@ -24,7 +24,7 @@ struct MentionPicker: View {
         .glassSurface(in: RoundedRectangle(cornerRadius: 22, style: .continuous), fallback: .card)
         .glassAppearing()
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text("Apps and Connectors"))
+        .accessibilityLabel(Text("App 和连接器"))
         .accessibilityAction(.escape, dismiss)
     }
 
@@ -34,7 +34,7 @@ struct MentionPicker: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text(verbatim: match.title).font(.allo(.body)).foregroundStyle(Color(.label)).lineLimit(1)
                 if match.isConnector {
-                    Text("Connector").font(.allo(.caption)).foregroundStyle(Color(.secondaryLabel))
+                    Text("连接器").font(.allo(.caption)).foregroundStyle(Color(.secondaryLabel))
                 }
             }
             Spacer(minLength: 0)
@@ -53,7 +53,7 @@ struct MentionIcon: View {
         let shape = RoundedRectangle(cornerRadius: size * 0.225, style: .continuous)
         Group {
             if let symbol = capsule.symbol {
-                Image(systemName: symbol).font(.system(size: size * 0.5, weight: .semibold)).foregroundStyle(.white)
+                Image(systemName: symbol).font(.system(size: size * 0.5, weight: .bold)).foregroundStyle(.white)
                     .frame(width: size, height: size).background(Tint.blue)
             } else if let image = store.icon(capsule.id, dark: false) {
                 Image(uiImage: image).resizable().interpolation(.high)

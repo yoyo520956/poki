@@ -327,13 +327,24 @@ enum ModelCatalog {
         let key = CustomProviders.key(id, storage: storage)
         let revision = storage.defaults.string(forKey: "models.revision.custom.\(id.uuidString)")
         let addresses = provider.endpoints.map(\.normalized).filter { !$0.isEmpty }
+        // Every key the provider can send with, the first one first: a key the service is resting
+        // does not stop the list from being read.
+        var keys: [String] = []
+        var seenKeys: Set<String> = []
+        for value in [key] + provider.keySlots.filter(\.enabled).map { CustomProviders.key(id, slot: $0.id, storage: storage) } {
+            guard let value, !value.isEmpty, !seenKeys.contains(value) else { continue }
+            seenKeys.insert(value)
+            keys.append(value)
+        }
         var raw: [String]?
         var failure: Error = DiscoveryError.invalidAddress
-        for address in addresses {
-            do { raw = try await fetchCustomIDs(address: address, key: key); break }
-            catch is CancellationError { throw CancellationError() }
-            catch let error as DiscoveryError where error == .network || error == .server { failure = error }
-            catch { failure = error; break }
+        hunting: for address in addresses {
+            for apiKey in keys {
+                do { raw = try await fetchCustomIDs(address: address, key: apiKey); break hunting }
+                catch is CancellationError { throw CancellationError() }
+                catch let error as DiscoveryError where [.network, .server, .rateLimited].contains(error) { failure = error }
+                catch { failure = error; break hunting }
+            }
         }
         guard let raw else { throw failure }
         try Task.checkCancellation()

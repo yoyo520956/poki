@@ -70,7 +70,7 @@ struct MemoryView: View {
                 Section {
                     if !about.isEmpty { MemoryPageCard(app: nil, limit: Self.preview, page: page) }
                     if about.count > Self.preview {
-                        NavigationLink(value: SettingsRoute.memoryPage(.about())) { Text("All \(about.count)") }
+                        NavigationLink(value: SettingsRoute.memoryPage(.about())) { Text("全部 \(about.count) 条") }
                             .accessibilityIdentifier("memory.about.all")
                     }
                     adding
@@ -120,7 +120,7 @@ struct MemoryView: View {
                             }
                         }
                 }
-                .accessibilityLabel(Text("Recent Updates"))
+                .accessibilityLabel(Text("最近更新"))
                 .accessibilityValue(library.unread ? Text("New") : Text(verbatim: ""))
                 .accessibilityIdentifier("memory.recent")
             }
@@ -139,7 +139,7 @@ struct MemoryView: View {
             }
         }
         .confirmationDialog("Clear all skills and notes on this iPhone?", isPresented: $confirmClear, titleVisibility: .visible) {
-            Button("Clear Memory", role: .destructive) { library.clearAll() }
+            Button("清除记忆", role: .destructive) { library.clearAll() }
         }
     }
 
@@ -155,15 +155,15 @@ struct MemoryView: View {
     private var more: some View {
         Menu {
             if let exportURL {
-                ShareLink(item: exportURL) { Label("Export Memory", systemImage: "square.and.arrow.up") }
+                ShareLink(item: exportURL) { Label("导出记忆", systemImage: "square.and.arrow.up") }
             }
-            Button { importing = true } label: { Label("Import Memory", systemImage: "square.and.arrow.down") }
-            Button(role: .destructive) { confirmClear = true } label: { Label("Clear Memory", systemImage: "trash") }
+            Button { importing = true } label: { Label("导入记忆", systemImage: "square.and.arrow.down") }
+            Button(role: .destructive) { confirmClear = true } label: { Label("清除记忆", systemImage: "trash.fill") }
                 .accessibilityIdentifier("memory.clear")
         } label: {
             Image(systemName: "ellipsis")
         }
-        .accessibilityLabel(Text("More"))
+        .accessibilityLabel(Text("更多"))
         .accessibilityIdentifier("memory.more")
     }
 }
@@ -200,7 +200,7 @@ struct MemoryAppRow: View {
                 if let app {
                     Text(verbatim: MemoryFormat.appName(app)).font(.allo(.body)).foregroundStyle(Color(.label))
                 } else {
-                    Text("Other").font(.allo(.body)).foregroundStyle(Color(.label))
+                    Text("其他").font(.allo(.body)).foregroundStyle(Color(.label))
                 }
                 Text(counts).font(.allo(.footnote)).foregroundStyle(Color(.secondaryLabel)).lineLimit(1)
             }
@@ -229,7 +229,7 @@ struct MemorySearchResults: View {
     var body: some View {
         let found = library.search(query)
         if found.isEmpty {
-            Section { Text("No results").foregroundStyle(Color(.secondaryLabel)) }
+            Section { Text("无结果").foregroundStyle(Color(.secondaryLabel)) }
         }
         ForEach(MemoryKind.allCases, id: \.self) { kind in
             if let items = found[kind], !items.isEmpty {
@@ -322,14 +322,14 @@ struct MemoryScopeView: View {
     @ViewBuilder private var title: some View {
         switch scope {
         case .about:
-            Text("About You").font(.allo(.headline))
+            Text("关于你").font(.allo(.headline))
         case .app(let app), .all(let app, _):
             HStack(spacing: 7) {
                 if let app {
                     AppIconView(app: app, size: 24)
                     Text(verbatim: MemoryFormat.appName(app)).font(.allo(.headline)).lineLimit(1)
                 } else {
-                    Text("Other").font(.allo(.headline))
+                    Text("其他").font(.allo(.headline))
                 }
             }
             .accessibilityElement(children: .combine)
@@ -411,7 +411,7 @@ struct MemoryRecentView: View {
                     Text("All").tag(MemoryChange.Action?.none)
                     Text("New").tag(MemoryChange.Action?.some(.added))
                     Text("Edited").tag(MemoryChange.Action?.some(.edited))
-                    Text("Forgotten").tag(MemoryChange.Action?.some(.forgot))
+                    Text("忘记").tag(MemoryChange.Action?.some(.forgot))
                 }
                 .pickerStyle(.segmented)
                 .padding(.horizontal, 16)
@@ -464,7 +464,7 @@ extension View {
     /// Swipe left for Edit and Forget (a full swipe forgets), right for Lock or Unlock when locks are kept.
     func memorySwipes(_ item: MemoryItem, page: MemoryPageState, library: MemoryLibrary) -> some View {
         swipeActions(edge: .trailing, allowsFullSwipe: true) {
-            Button(role: .destructive) { MemoryForget.run(item.id, library: library) } label: { Label("Forget", systemImage: "trash") }
+            Button(role: .destructive) { MemoryForget.run(item.id, library: library) } label: { Label("忘记", systemImage: "trash.fill") }
             Button { page.start(item) } label: { Label("Edit", systemImage: "pencil") }
                 .tint(Color(.systemGray))
         }

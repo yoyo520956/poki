@@ -184,14 +184,14 @@ struct ConnectorDetailView: View {
                                 newName = account.label
                                 renaming = account
                             }
-                            Button("Remove Account", systemImage: "trash", role: .destructive) { store.remove(account) }
+                            Button("移除账户", systemImage: "trash.fill", role: .destructive) { store.remove(account) }
                         }
                     }
                     if connector.sign == .token {
                         SecureField(AppLocalization.text("Token"), text: $token)
                             .textContentType(.password)
                         if let help = connector.tokenHelp.flatMap(URL.init(string:)) {
-                            Link(destination: help) { Label("Make a Token", systemImage: "key") }
+                            Link(destination: help) { Label("创建令牌", systemImage: "key") }
                         }
                     }
                     Button {
@@ -225,7 +225,7 @@ struct ConnectorDetailView: View {
                         Button(role: .destructive) {
                             store.remove(connector)
                             dismiss()
-                        } label: { Label("Remove Connector", systemImage: "trash") }
+                        } label: { Label("移除连接器", systemImage: "trash.fill") }
                     } header: {
                         Group {
                             SettingsHeader("Server")
@@ -284,12 +284,12 @@ struct ConnectorAccountView: View {
             List {
                 Section {
                     Toggle(isOn: binding(account, \.automatic)) {
-                        Label("Use in Every Chat", systemImage: "sparkles")
+                        Label("在每个对话中使用", systemImage: "sparkles")
                     }
                     Picker(selection: binding(account, \.asks)) {
                         ForEach(MCPConnectorAccount.Asks.allCases) { Text($0.title).tag($0) }
                     } label: {
-                        Label("Ask Before", systemImage: "checkmark.shield")
+                        Label("何时询问", systemImage: "checkmark.shield")
                     }
                     .pickerStyle(.menu)
                 } footer: {
@@ -301,7 +301,7 @@ struct ConnectorAccountView: View {
 
                 Section {
                     if let tools = store.tools[account.id] {
-                        if tools.isEmpty { Text("This server offers no tools.").foregroundStyle(.secondary) }
+                        if tools.isEmpty { Text("这个服务器没有提供工具。").foregroundStyle(.secondary) }
                         ForEach(tools, id: \.name) { tool in
                             Toggle(isOn: Binding(get: { !account.disabledTools.contains(tool.name) }, set: { on in
                                 var changed = account
@@ -319,7 +319,7 @@ struct ConnectorAccountView: View {
                     } else if let problem = store.problems[account.id] {
                         Text(problem).foregroundStyle(Tint.red)
                     } else {
-                        HStack { Text("Connecting"); Spacer(); ProgressView() }
+                        HStack { Text("正在连接"); Spacer(); ProgressView() }
                     }
                 } header: {
                     Group {
@@ -336,14 +336,14 @@ struct ConnectorAccountView: View {
                         Button {
                             Task { await signIn(account, connector) }
                         } label: {
-                            HStack { Label("Sign In Again", systemImage: "arrow.clockwise"); Spacer(); if working { ProgressView() } }
+                            HStack { Label("重新登录", systemImage: "arrow.clockwise"); Spacer(); if working { ProgressView() } }
                         }
                         .disabled(working || (connector.sign == .token && token.isEmpty))
                     }
                     Button(role: .destructive) {
                         store.remove(account)
                         dismiss()
-                    } label: { Label("Remove Account", systemImage: "trash") }
+                    } label: { Label("移除账户", systemImage: "trash.fill") }
                 }
             }
             .navigationTitle(store.title(account))
@@ -421,7 +421,7 @@ struct AddCustomConnectorView: View {
                     .settingsHeader()
                 } footer: {
                     Group {
-                        Text("Shown in the connectors list.")
+                        Text("显示在连接器列表中。")
                     }
                     .settingsFooter()
                 }
@@ -450,7 +450,7 @@ struct AddCustomConnectorView: View {
                     } footer: {
                         Group {
                             if let failure { Text(verbatim: failure).foregroundStyle(Tint.red) }
-                            else if found != nil { Text("Server found.") }
+                            else if found != nil { Text("已找到服务器。") }
                         }
                         .settingsFooter()
                     }
@@ -545,7 +545,7 @@ private struct ConnectorChoice: View {
                     HStack(spacing: 6) {
                         Text(title).font(.allo(.body)).foregroundStyle(Color(.label))
                         if detected {
-                            Text("Detected").font(.allo(.caption, .semibold)).foregroundStyle(Tint.blue)
+                            Text("已检测到").font(.allo(.caption, .semibold)).foregroundStyle(Tint.blue)
                                 .padding(.horizontal, 7).padding(.vertical, 2)
                                 .background(Tint.blue.opacity(0.12), in: .capsule)
                         }

@@ -48,7 +48,7 @@ struct SensesShareCard: View {
         HStack(spacing: 12) {
             icons
             VStack(alignment: .leading, spacing: 2) {
-                Text("Screen History").font(.allo(.subheadline, .semibold)).foregroundStyle(Color(.label))
+                Text("屏幕记录").font(.allo(.subheadline, .semibold)).foregroundStyle(Color(.label))
                 Text(verbatim: subline).font(.allo(.footnote)).foregroundStyle(Color(.secondaryLabel))
                     .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
             }
@@ -62,7 +62,7 @@ struct SensesShareCard: View {
     @ViewBuilder private var icons: some View {
         let apps = share.apps.prefix(3).map(\.app)
         if apps.isEmpty {
-            Image(systemName: "clock.arrow.circlepath").font(.allo(.body, .semibold)).foregroundStyle(Color(.secondaryLabel))
+            Image(systemName: "clock.arrow.circlepath").font(.allo(.body, .bold)).foregroundStyle(Color(.secondaryLabel))
                 .frame(width: 32, height: 32).background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 8, style: .continuous))
         } else {
             HStack(spacing: -12) {
@@ -100,9 +100,9 @@ struct SensesShareCard: View {
         case .allowed:
             end("checkmark", Tint.green, side: side).accessibilityLabel(Text("Shared"))
         case .refused:
-            end("xmark", Tint.red, side: side).accessibilityLabel(Text("Not Shared"))
+            end("xmark", Tint.red, side: side).accessibilityLabel(Text("未分享"))
         case .expired:
-            end("stop.fill", Color(.systemGray), side: side, size: 7).accessibilityLabel(Text("Not Shared"))
+            end("stop.fill", Color(.systemGray), side: side, size: 7).accessibilityLabel(Text("未分享"))
         }
     }
 

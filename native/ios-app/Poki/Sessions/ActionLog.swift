@@ -249,7 +249,7 @@ struct ActionLogView: View {
                     .listRowBackground(Color.clear)
             } else if days.isEmpty {
                 ContentUnavailableView("Nothing Matches", systemImage: "line.3.horizontal.decrease.circle",
-                                       description: Text("No entry fits these filters."))
+                                       description: Text("没有符合筛选条件的记录。"))
                     .listRowBackground(Color.clear)
             }
             ForEach(days.prefix(shownDays), id: \.day) { day, runs in
@@ -292,12 +292,12 @@ struct ActionLogView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Picker("Asked By", selection: $who) {
-                        Text("Everyone").tag(String?.none)
+                        Text("所有人").tag(String?.none)
                         Text("Poki").tag(String?.some(""))
                         ForEach(agents, id: \.self) { Text(verbatim: $0).tag(String?.some($0)) }
                     }
                 } label: {
-                    Label("Filter", systemImage: who == nil ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+                    Label("筛选", systemImage: who == nil ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
                 }
             }
         }
@@ -348,7 +348,7 @@ struct ActionLogView: View {
     @ViewBuilder private func badge(_ caller: String?, ok: Bool, approval: Bool, observing: Bool = false) -> some View {
         if observing {
             Image(systemName: "eye")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.system(size: 13, weight: .bold))
                 .foregroundStyle(Tint.blueText)
                 .frame(width: 28, height: 28)
                 .background(Circle().fill(Tint.blue.opacity(0.14)))

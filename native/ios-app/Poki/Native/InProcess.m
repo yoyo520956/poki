@@ -2896,6 +2896,20 @@ CGPoint PKWorkspaceLauncherPoint(NSDictionary<NSString *, NSArray<NSValue *> *> 
 }
 
 - (nullable NSString *)press:(NSString *)name {
+    if ([name isEqualToString:@"escape"]) {
+        // Esc is a HID keyboard event (keyboard page 0x07, usage 0x2C), not a hardware button: it
+        // never leaves the task's pane, so it is sent even beside the Duo companion, before the
+        // guard below.
+        @try {
+            id device = [NSClassFromString(@"XCUIDevice") sharedDevice];
+            id event = [NSClassFromString(@"XCDeviceEvent") deviceEventWithPage:0x07 usage:0x2C duration:0.05];
+            NSError *error = nil;
+            if (!event || ![device performDeviceEvent:event error:&error]) return error.localizedDescription ?: @"escape_failed";
+            return nil;
+        } @catch (NSException *e) {
+            return [NSString stringWithFormat:@"%@: %@", e.name, e.reason];
+        }
+    }
     if (self.hasDuoCompanionTask) return @"not sent: a hardware button would leave the task's pane";
     [self forgetFront];
     @try {
@@ -2921,6 +2935,26 @@ CGPoint PKWorkspaceLauncherPoint(NSDictionary<NSString *, NSArray<NSValue *> *> 
     } @catch (NSException *e) {
         return [NSString stringWithFormat:@"%@: %@", e.name, e.reason];
     }
+}
+
+- (nullable NSString *)openURL:(NSString *)url {
+    NSURL *URL = [NSURL URLWithString:url];
+    if (!URL) return @"not_a_url";
+    if (self.hasDuoCompanionTask) return @"not sent: opening a URL would leave the task's pane";
+    // The daemon session is not needed: the system opens the URL, whichever app names it. Answered
+    // from the main queue because completionHandler: is called there, and the call blocks this
+    // worker until the system says whether it opened.
+    __block NSString *refused = nil;
+    dispatch_semaphore_t done = dispatch_semaphore_create(0);
+    dispatch_async(dispatch_get_main_queue(), ^{
+        UIApplication *app = [UIApplication sharedApplication];
+        [app openURL:URL options:@{} completionHandler:^(BOOL success) {
+            refused = success ? nil : @"the_system_refused_it";
+            dispatch_semaphore_signal(done);
+        }];
+    });
+    if (dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, (int64_t)(8 * NSEC_PER_SEC)))) return @"no_reply";
+    return refused;
 }
 
 /// testmanagerd's answer to one launch or terminate request, or nil within `seconds`.

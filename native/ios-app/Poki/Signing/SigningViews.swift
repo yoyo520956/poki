@@ -14,14 +14,14 @@ struct AccountPage: View {
     var body: some View {
         if signer.needsCode {
             Section {
-                TextField("Verification Code", text: $code)
+                TextField("验证码", text: $code)
                     .keyboardType(.numberPad)
                     .textContentType(.oneTimeCode)
                     .onChange(of: code) { _, new in
                         let digits = String(new.filter(\.isNumber).prefix(6))
                         if digits != new { code = digits }
                     }
-                Button("Verify") { Task { await signer.finishSignIn(code: code); code = "" } }
+                Button("验证") { Task { await signer.finishSignIn(code: code); code = "" } }
                     .disabled(code.count != 6 || signer.working != nil)
             } footer: {
                 Group {
@@ -33,7 +33,7 @@ struct AccountPage: View {
         } else if signer.signedIn, !signer.sessionExpired {
             Section {
                 LabeledContent("Apple Account", value: signer.status?.apple_id ?? "")
-                if let name = signer.status?.name, name != signer.status?.apple_id { LabeledContent("Name", value: name) }
+                if let name = signer.status?.name, name != signer.status?.apple_id { LabeledContent("名称", value: name) }
                 if signer.teams.count > 1 {
                     Picker("Team", selection: Binding(get: { signer.status?.team_id ?? "" }, set: { id in
                         if let team = signer.teams.first(where: { $0.team_id == id }) { Task { await signer.choose(team: team) } }
@@ -56,7 +56,7 @@ struct AccountPage: View {
             .task { if signer.teams.isEmpty, signer.working == nil, !signer.needsCode, !signer.rateLimited { await signer.loadTeams() } }
             Section {
                 Button(role: .destructive) { Task { await signer.signOut() } } label: {
-                    Text("Sign Out").frame(maxWidth: .infinity)
+                    Text("退出登录").frame(maxWidth: .infinity)
                 }
             }
         } else {
@@ -87,7 +87,7 @@ struct AccountPage: View {
             Section {
                 // Centred and bold, as a form's own action button: plain, it read as an empty field.
                 Button { Task { await signer.signIn(appleID: appleID, password: password, keepPassword: keepPassword); password = "" } } label: {
-                    Text("Sign In").font(.allo(.body, .semibold)).frame(maxWidth: .infinity)
+                    Text("登录").font(.allo(.body, .semibold)).frame(maxWidth: .infinity)
                 }
                 .disabled(appleID.isEmpty || password.isEmpty || signer.working != nil)
             }
@@ -101,7 +101,7 @@ struct AccountPage: View {
             if signer.sessionExpired, signer.signedIn {
                 Section {
                     Button(role: .destructive) { Task { await signer.signOut() } } label: {
-                        Text("Sign Out").frame(maxWidth: .infinity)
+                        Text("退出登录").frame(maxWidth: .infinity)
                     }
                 }
             }
@@ -152,7 +152,7 @@ struct SignerActivityRows: View {
             Section {
                 SessionExpiredLabel()
                 NavigationLink { AppleAccountPage() } label: {
-                    SettingsLabel("Sign In Again", systemImage: "person.crop.circle.badge.checkmark")
+                    SettingsLabel("重新登录", systemImage: "person.crop.circle.badge.checkmark")
                 }
                 .disabled(signer.working != nil)
             }
@@ -167,7 +167,7 @@ struct SignerActivityRows: View {
             Section { problem(Text("Poki couldn’t check for updates. Check your internet connection and try again.")) }
         } else if signer.latest?.source_notice != nil {
             Section {
-                Label { Text("The primary download server is unavailable. Poki is using a backup server for this update.") } icon: { Image(systemName: "info.circle") }
+                Label { Text("The primary download server is unavailable. Poki is using a backup server for this update.") } icon: { Image(systemName: "info.circle.fill") }
                     .labelStyle(.titleAndIcon)
                     .foregroundStyle(Color(.secondaryLabel))
             }
@@ -252,7 +252,7 @@ struct SigningSection: View {
                 SignerAction(signer: signer, title: "Download and Install Update", systemImage: "arrow.down") { await signer.downloadAndInstallUpdate() }
             case .signIn:
                 NavigationLink { AppleAccountPage() } label: {
-                    SettingsLabel("Sign In to Download the Update", systemImage: "person.badge.plus")
+                    SettingsLabel("登录以下载更新", systemImage: "person.badge.plus")
                 }
             case .install, nil:
                 if let next = signer.next {
@@ -267,7 +267,7 @@ struct SigningSection: View {
                 Button {
                     signer.presentCodeSheet()
                 } label: {
-                    SettingsLabel("Enter Verification Code…", systemImage: "lock.shield")
+                    SettingsLabel("输入验证码…", systemImage: "lock.shield")
                 }
             }
             if signer.signedIn {
@@ -334,7 +334,7 @@ private struct SignedUntilRow: View {
             SettingsIcon(symbol: "signature")
                 .padding(.vertical, SettingsRowMetrics.iconLineInset)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Signed Until").font(.allo(.body)).foregroundStyle(Color(.label))
+                Text("安装签名有效期至").font(.allo(.body)).foregroundStyle(Color(.label))
                 if let expiry {
                     Text(expiry, format: .dateTime.month(.abbreviated).day().year())
                         .font(.allo(.footnote)).foregroundStyle(Color(.secondaryLabel))
@@ -351,7 +351,7 @@ private struct SignedUntilRow: View {
         if let expiry {
             Text(expiry, style: .relative).font(.allo(.subheadline)).monospacedDigit().foregroundStyle(countdownColor)
         } else {
-            Text("Unknown").font(.allo(.subheadline)).foregroundStyle(Color(.secondaryLabel))
+            Text("未知").font(.allo(.subheadline)).foregroundStyle(Color(.secondaryLabel))
         }
     }
 }
@@ -436,7 +436,7 @@ struct SigningOptionsPage: View {
                 }
             }
             Section {
-                ChoiceRow(title: Text("Default"), selected: saved == nil) {
+                ChoiceRow(title: Text("默认"), selected: saved == nil) {
                     entering = false
                     address = ""
                     sent = nil
@@ -444,12 +444,12 @@ struct SigningOptionsPage: View {
                     if saved != nil { Task { await signer.setAnisette("") } }
                 }
                 // The tick moves to Custom once the signer has taken the address.
-                ChoiceRow(title: Text("Custom"), selected: saved != nil) {
+                ChoiceRow(title: Text("自定义"), selected: saved != nil) {
                     entering = true
                     typing = true
                 }
                 if entering || saved != nil {
-                    TextField("Server Address", text: $address)
+                    TextField("服务器地址", text: $address)
                         .keyboardType(.URL)
                         .textContentType(.URL)
                         .textInputAutocapitalization(.never)
@@ -502,7 +502,7 @@ private struct ChoiceRow: View {
                 title.foregroundStyle(Color(.label))
                 Spacer()
                 if selected {
-                    Image(systemName: "checkmark").font(.allo(.body, .semibold)).foregroundStyle(Tint.blueText)
+                    Image(systemName: "checkmark").font(.allo(.body, .bold)).foregroundStyle(Tint.blueText)
                         .accessibilityHidden(true)
                 }
             }
@@ -527,7 +527,7 @@ struct VerificationCodeSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("6-Digit Code", text: $code)
+                    TextField("6 位验证码", text: $code)
                         .keyboardType(.numberPad)
                         .textContentType(.oneTimeCode)
                         .onChange(of: code) { _, new in
@@ -539,7 +539,7 @@ struct VerificationCodeSheet: View {
                         }
                 } header: {
                     Group {
-                        Text("Two-Factor Authentication")
+                        Text("双重认证")
                     }
                     .settingsHeader()
                 } footer: {
@@ -558,7 +558,7 @@ struct VerificationCodeSheet: View {
                     Button("Cancel") { signer.dismissCodeSheet() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Verify") { submit() }
+                    Button("验证") { submit() }
                         .disabled(code.count != 6 || signer.working != nil)
                 }
             }

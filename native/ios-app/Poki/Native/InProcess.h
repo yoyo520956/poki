@@ -144,6 +144,10 @@ FOUNDATION_EXPORT CGPoint PKWorkspaceLauncherPoint(NSDictionary<NSString *, NSAr
 - (nullable NSString *)sourceXML:(NSDictionary *_Nullable *_Nullable)focused maxDepth:(NSInteger)maxDepth maxChildren:(NSInteger)maxChildren code:(NSString *_Nullable *_Nullable)code;
 /// home, lock, volumeUp or volumeDown. Nil when pressed, else why not.
 - (nullable NSString *)press:(NSString *)name;
+/// Opens a URL through the system, as if it had been tapped in Safari or another app: an http/https
+/// page, an app's own scheme when it is registered, or a shortcuts:// run. Nil when it opened, else
+/// why not. Call, message and settings links are PokiCore's to refuse before they get here.
+- (nullable NSString *)openURL:(NSString *)url;
 /// launch, activate or terminate an app by its bundle id. Nil when done, else why not.
 - (nullable NSString *)app:(NSString *)bundle action:(NSString *)action;
 - (BOOL)screenLocked;

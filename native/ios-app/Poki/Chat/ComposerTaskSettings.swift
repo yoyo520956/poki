@@ -109,7 +109,7 @@ struct ComposerTaskSettings: View {
                 .accessibilityIdentifier("composer.approval.\(mode.rawValue)")
             }
         } header: {
-            Text("Approvals")
+            Text("操作确认")
         } footer: {
             Text(ApprovalCopy.alwaysConfirm)
         }
@@ -225,7 +225,7 @@ extension ApprovalClassifier.Mode {
                 .font(.system(size: size, weight: .medium))
                 .foregroundStyle(.secondary)
         case .confirm:
-            Image(systemName: "checkmark.circle")
+            Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: size, weight: .medium))
                 .foregroundStyle(.secondary)
         case .off:

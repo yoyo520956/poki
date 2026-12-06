@@ -76,14 +76,14 @@ struct SetupView: View {
                 Text(verbatim: "‹").site(17, line: 22).frame(minWidth: 20, minHeight: 32, alignment: .leading).contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(index == 0 ? Text("Close") : Text("Back"))
+            .accessibilityLabel(index == 0 ? Text("关闭") : Text("返回"))
             HStack(spacing: 4) {
                 ForEach(steps.indices, id: \.self) { i in
                     Capsule().fill(i <= index ? Color.white : Color.white.opacity(0.28)).frame(height: 4)
                 }
             }
             .accessibilityHidden(true)
-            Text("\(index + 1) of \(steps.count)").site(13, line: 16).foregroundStyle(Site.c4).monospacedDigit()
+            Text("第 \(index + 1) 步，共 \(steps.count) 步").site(13, line: 16).foregroundStyle(Site.c4).monospacedDigit()
         }
         .padding(.horizontal, 20).padding(.top, 8)
     }
@@ -92,27 +92,27 @@ struct SetupView: View {
         switch step {
         case .runner:
             InstructionsCard(lines: [
-                "Install **Poki Runner** (poki-runner-unsigned.ipa) with the same tool and Apple ID you used for Poki.",
-                "Open **Settings › General › VPN & Device Management**, tap your Apple ID, then tap **Trust**.",
-                "Don’t open Poki Runner yourself. Poki starts it when an agent needs this iPhone.",
+                "用安装 Poki 的同一套工具和 Apple ID 安装 **Poki Runner**（poki-runner-unsigned.ipa）.",
+                "打开「设置 › 通用 › VPN 与设备管理」，点你的 Apple ID，再点「信任」。",
+                "别自己去开 Poki Runner。需要这部 iPhone 时，Poki 会启动它。",
             ])
-            SetupFootnote(text: "With a free Apple ID, self-signed apps expire after 7 days and are limited to 3 at a time; Poki and Poki Runner use 2. For free Apple ID signing, install the external-connection build and use LocalDevVPN or a compatible VPN app.")
-            ConfirmCard(step: .runner, title: "Poki Runner is installed and trusted", isOn: binding(\.runnerInstalled))
+            SetupFootnote(text: "免费 Apple ID 下，自签名应用 7 天过期、同时最多 3 个；Poki 和 Poki Runner 占 2 个。用免费 Apple ID 签名时，安装 external-connection 包，并用 LocalDevVPN 或兼容的 VPN。")
+            ConfirmCard(step: .runner, title: "Poki Runner 已装好并信任", isOn: binding(\.runnerInstalled))
         case .developerMode:
             InstructionsCard(lines: [
-                SetupStep.inProcess ? "Open **Settings › Privacy & Security › Developer Mode**." : "Open **Settings › Privacy & Security › Developer Mode**. It appears once Poki Runner is installed.",
-                "Turn on Developer Mode, then tap **Restart**.",
-                "After restarting, unlock this iPhone and tap **Turn On**.",
+                SetupStep.inProcess ? "打开「设置 › 隐私与安全性 › 开发者模式」。" : "打开「设置 › 隐私与安全性 › 开发者模式」。Poki Runner 装好后它才出现。",
+                "打开开发者模式，然后点「重启」。",
+                "重启后解锁这部 iPhone，点「打开」。",
             ])
-            ConfirmCard(step: .developerMode, title: "Developer Mode is on", isOn: binding(\.developerMode))
+            ConfirmCard(step: .developerMode, title: "开发者模式已打开", isOn: binding(\.developerMode))
         case .loopback: LoopbackPage()
         case .pairing: PairingPage()
         case .automation:
             InstructionsCard(lines: [
-                "Open **Settings › Developer**. It appears once Developer Mode is on.",
-                "Turn on **Enable UI Automation**.",
+                "打开「设置 › 开发者」。 开发者模式打开后它才出现。",
+                "打开「启用 UI 自动化」。",
             ])
-            ConfirmCard(step: .automation, title: "UI Automation is on", isOn: binding(\.uiAutomation))
+            ConfirmCard(step: .automation, title: "UI 自动化已打开", isOn: binding(\.uiAutomation))
         case .background: BackgroundPage()
         }
     }
@@ -125,14 +125,14 @@ struct SetupView: View {
         if step == .pairing, let action = PairingPage.mainAction(model) {
             CapsuleButton(title: action.title, height: 54) { action.run(model) }
         } else if index == steps.count - 1 {
-            CapsuleButton(title: "Done", height: 54) { dismiss() }
+            CapsuleButton(title: "已完成", height: 54) { dismiss() }
         } else {
-            CapsuleButton(title: "Continue", height: 54, enabled: model.isDone(step)) { advance() }
+            CapsuleButton(title: "继续", height: 54, enabled: model.isDone(step)) { advance() }
         }
     }
 
     /// The built-in connection was chosen and set up before, but it goes down whenever Poki is off, so
-    /// the step opened on "Not on yet" with nothing to tap in view: it is dialled again here, and the
+    /// the step opened on "还没开" with nothing to tap in view: it is dialled again here, and the
     /// check that follows moves the page on.
     private func reconnectBuiltIn() {
         reconnectBuiltInIfNeeded(model, for: step)
@@ -153,23 +153,23 @@ extension SetupStep {
     /// The page's title (board 03: title case).
     var pageTitle: String {
         switch self {
-        case .runner: AppLocalization.text("Install Poki Runner")
-        case .developerMode: AppLocalization.text("Turn On Developer Mode")
-        case .loopback: AppLocalization.text("Turn On Local Connection")
-        case .pairing: AppLocalization.text("Pair This iPhone")
-        case .automation: AppLocalization.text("Allow UI Automation")
-        case .background: AppLocalization.text("Keep Poki Running")
+        case .runner: AppLocalization.text("安装 Poki Runner")
+        case .developerMode: AppLocalization.text("打开开发者模式")
+        case .loopback: AppLocalization.text("打开本地连接")
+        case .pairing: AppLocalization.text("配对这部 iPhone")
+        case .automation: AppLocalization.text("允许 UI 自动化")
+        case .background: AppLocalization.text("让 Poki 保持运行")
         }
     }
 
     var pageSummary: LocalizedStringKey {
         switch self {
-        case .runner: "The helper app that taps and types for your agent. Poki starts it; you never open it."
-        case .developerMode: SetupStep.inProcess ? "Allows Poki to use this iPhone’s developer services." : "Allows this iPhone to run Poki Runner."
-        case .loopback: "Poki needs one helper app to reach this iPhone. Pick one, do its steps, and watch it turn green."
-        case .pairing: "Gives Poki its own key to this iPhone. The key stays on this device."
-        case .automation: SetupStep.inProcess ? "Allows Poki to control other apps." : "Allows Poki Runner to control other apps."
-        case .background: "Keeps Poki running in the background."
+        case .runner: "替 agent 点按打字的帮手 App。Poki 启动它，你不用去开。"
+        case .developerMode: SetupStep.inProcess ? "让 Poki 用上这部 iPhone 的开发者服务。" : "让这部 iPhone 能跑 Poki Runner。"
+        case .loopback: "Poki 需要一个帮手 App 才能用这部 iPhone。选一个，按步骤做，看它变绿。"
+        case .pairing: "给 Poki 一把属于这部 iPhone 的钥匙。钥匙只存在本机。"
+        case .automation: SetupStep.inProcess ? "让 Poki 控制其他 App。" : "让 Poki Runner 控制其他 App。"
+        case .background: "让 Poki 在后台一直跑。"
         }
     }
 }
@@ -214,7 +214,7 @@ private struct SetupFootnote: View {
     }
 }
 
-/// Open Settings and the switch for a step the phone can't check.
+/// 打开设置 and the switch for a step the phone can't check.
 private struct ConfirmCard: View {
     @Environment(AppModel.self) private var model
     var step: SetupStep
@@ -239,8 +239,8 @@ private struct OpenSettingsRow: View {
     var body: some View {
         Button { openSettings(model, for: step) } label: {
             HStack(spacing: 10) {
-                Image(systemName: "gear").font(.system(size: 17)).frame(width: 18)
-                Text("Open Settings").site(17, line: 22).frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "gear").font(.system(size: 17, weight: .bold)).frame(width: 18)
+                Text("打开“设置”").site(17, line: 22).frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.vertical, 13).padding(.horizontal, 16).contentShape(.rect)
         }
@@ -249,7 +249,7 @@ private struct OpenSettingsRow: View {
     }
 }
 
-/// A row of plain text actions inside a glass card: "Import Pairing File ›", "Cancel Pairing".
+/// A row of plain text actions inside a glass card: "导入配对文件 ›", "取消配对".
 private struct GlassActionRow: View {
     var title: LocalizedStringKey
     var color: Color = Site.text
@@ -285,7 +285,7 @@ private struct NoteLine: View {
     var text: String
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Image(systemName: symbol).font(.system(size: 13, weight: .semibold)).foregroundStyle(color)
+            Image(systemName: symbol).font(.system(size: 13, weight: .bold)).foregroundStyle(color)
             Text(text).site(15, line: 20).fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -318,17 +318,17 @@ private struct LoopbackPage: View {
                     .accessibilityIdentifier("loopback.pick.\(choice.id)")
             }
             if !showsAll && LoopbackChoice.all.count > listed(chosen: chosen).count {
-                Button("Show All Apps") { withAnimation { showsAll = true } }
+                Button("显示所有 App") { withAnimation { showsAll = true } }
                     .accessibilityIdentifier("loopback.showAll")
             }
         } header: {
             Group {
-                Text("1. Pick One App")
+                Text("1. 选一个 App")
             }
             .settingsHeader()
         } footer: {
             Group {
-                Text("Just one. If you already use one of these apps, pick it. No app yet? Pick LocalDevVPN, it is free.")
+                Text("只选一个。这些 App 里有用着的就选它；还没有？选 LocalDevVPN，免费。")
             }
             .settingsFooter()
         }
@@ -343,15 +343,15 @@ private struct LoopbackPage: View {
                 actions(chosen)
             } header: {
                 Group {
-                    Text("2. Do What It Says")
+                    Text("2. 照它说的做")
                 }
                 .settingsHeader()
             } footer: {
                 Group {
                     if !chosen.documented {
-                        Text("Other people say this works in \(chosen.name). Step 3 tells you if it works for you.")
+                        Text("别人说这个在 \(chosen.name) 里能用，第 3 步会告诉你灵不灵。")
                     } else if !chosen.minimumVersion.isEmpty {
-                        Text("\(chosen.name) \(chosen.minimumVersion) or later.")
+                        Text("\(chosen.name) \(chosen.minimumVersion) 或更高版本。")
                     }
                 }
                 .settingsFooter()
@@ -364,7 +364,7 @@ private struct LoopbackPage: View {
                 if monitor.state == .checking && !localReady { ProgressView() }
             } label: {
                 Label {
-                    Text(localReady ? "Local automation ready" : headline(monitor))
+                    Text(localReady ? "本地自动化就绪" : headline(monitor))
                 } icon: {
                     if localReady {
                         Image(systemName: "iphone").foregroundStyle(.secondary)
@@ -377,26 +377,26 @@ private struct LoopbackPage: View {
             .accessibilityIdentifier("loopback.check")
         } header: {
             Group {
-                Text(chosen == nil ? LocalizedStringKey("Check") : LocalizedStringKey("3. Check"))
+                Text(chosen == nil ? LocalizedStringKey("检查") : LocalizedStringKey("3. 检查"))
             }
             .settingsHeader()
         } footer: {
             Group {
                 if model.servicesSilent, monitor.isWorking {
-                    Text("The loopback is on, but this iPhone does not answer through it yet. Turn \(chosen?.name ?? "your app") off and on again, then pair again.")
+                    Text("loopback 已经开了，但这部 iPhone 还没通过它应答。把 \(chosen?.name ?? "你的 App") 关掉再打开，然后重新配对。")
                 } else if monitor.isWorking {
-                    Text("It works. You are done with this step.")
+                    Text("已连通，此步骤已完成。")
                 } else if let localTrouble {
                     Text(verbatim: localTrouble.text)
                 } else if localReady {
-                    Text("The network loopback is unavailable.")
+                    Text("本地连接当前不可用。")
                 } else if monitor.proxyAnswers {
                     // A proxy took 10.7.0.1 for itself: its setting is the fix, whichever app was picked.
                     Text(LoopbackMonitor.proxyHint)
                 } else if let chosen {
-                    Text("Not yet. Finish step 2 in \(chosen.name), then come back. This turns green by itself.")
+                    Text("还没有。先把第 2 步在 \(chosen.name) 里做完再回来，这里会自己变绿。")
                 } else {
-                    Text("Pick an app first.")
+                    Text("请先选择一个 App。")
                 }
             }
             .settingsFooter()
@@ -412,31 +412,31 @@ private struct LoopbackPage: View {
             Section {
                 switch model.tunnel.state {
                 case .connecting:
-                    LabeledContent("Built-in Connection") { ProgressView() }
-                    Button("Cancel Connection", role: .destructive) { model.tunnel.disconnect() }.disabled(connectionLocked)
+                    LabeledContent("内置连接") { ProgressView() }
+                    Button("断开连接", role: .destructive) { model.tunnel.disconnect() }.disabled(connectionLocked)
                 case .connected:
-                    LabeledContent("Built-in Connection", value: AppLocalization.text(LocalizedStringResource("Connected")))
-                    Button("Disconnect Local Connection") { model.tunnel.disconnect() }.disabled(connectionLocked)
+                    LabeledContent("内置连接", value: AppLocalization.text(LocalizedStringResource("已连接")))
+                    Button("断开内置本地连接") { model.tunnel.disconnect() }.disabled(connectionLocked)
                 case .disconnecting:
-                    LabeledContent("Built-in Connection") { ProgressView() }
+                    LabeledContent("内置连接") { ProgressView() }
                 case .failed(let message) where model.setup.loopback == .builtIn && !monitor.isWorking && !localReady:
                     Label(Issue.localizedProblem(message), systemImage: "exclamationmark.triangle").foregroundStyle(.red)
                 case .failed, .off, .unavailable:
-                    Button("Enable Local Connection") {
+                    Button("开启内置本地连接") {
                         model.chooseConnection(.builtIn)
                         Task { try? await model.tunnel.connect(); model.loopback.check() }
                     }
                     .disabled(connectionLocked)
                 }
-                Button("Use the Current VPN") { model.chooseConnection(.proxy) }.disabled(connectionLocked)
+                Button("使用当前 VPN") { model.chooseConnection(.proxy) }.disabled(connectionLocked)
             } header: {
                 Group {
-                    Text("Other Ways")
+                    Text("其他方式")
                 }
                 .settingsHeader()
             } footer: {
                 Group {
-                    if model.connectionInUse { Text("Stop Poki and finish pairing before changing the local connection.") }
+                    if model.connectionInUse { Text("先完成配对，再改动本地连接。") }
                 }
                 .settingsFooter()
             }
@@ -467,13 +467,13 @@ private struct LoopbackPage: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: choice.name).foregroundStyle(Color(.label))
                 if choice.isInstalled {
-                    Text("On This iPhone").font(.allo(.footnote)).foregroundStyle(Color(.secondaryLabel))
+                    Text("在此 iPhone 上").font(.allo(.footnote)).foregroundStyle(Color(.secondaryLabel))
                 } else if choice.id == LoopbackChoice.free.id {
-                    Text("Free on the App Store").font(.allo(.footnote)).foregroundStyle(Color(.secondaryLabel))
+                    Text("App Store 免费提供").font(.allo(.footnote)).foregroundStyle(Color(.secondaryLabel))
                 }
             }
             Spacer()
-            if chosen { Image(systemName: "checkmark").font(.allo(.body, .semibold)).foregroundStyle(.tint) }
+            if chosen { Image(systemName: "checkmark").font(.allo(.body, .bold)).foregroundStyle(.tint) }
         }
         .contentShape(.rect)
         .accessibilityAddTraits(chosen ? .isSelected : [])
@@ -482,17 +482,17 @@ private struct LoopbackPage: View {
     @ViewBuilder private func actions(_ choice: LoopbackChoice) -> some View {
         switch choice.install {
         case .url(let url):
-            Button(choice.id == "surge" ? LocalizedStringKey("Install Module") : LocalizedStringKey("Install Plugin")) { start(); UIApplication.shared.open(url) }
+            Button(choice.id == "surge" ? LocalizedStringKey("安装模块") : LocalizedStringKey("安装插件")) { start(); UIApplication.shared.open(url) }
         case .appStore(let url):
-            Button("Get LocalDevVPN") { start(); UIApplication.shared.open(url) }
+            Button("获取 LocalDevVPN") { start(); UIApplication.shared.open(url) }
         case .toggle:
-            Button("Open \(choice.name)") { start(); open(choice) }
+            Button("打开 \(choice.name)") { start(); open(choice) }
         case .snippet(let line):
             Text(verbatim: line).font(.system(.footnote, design: .monospaced)).textSelection(.enabled)
             Button(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc") {
                 start(); UIPasteboard.general.string = line; copied = true
             }
-            Button("Open \(choice.name)") { open(choice) }
+            Button("打开 \(choice.name)") { open(choice) }
         }
     }
 
@@ -517,10 +517,10 @@ private struct LoopbackPage: View {
 
     private func headline(_ monitor: LoopbackMonitor) -> LocalizedStringKey {
         switch monitor.state {
-        case .working: "Loopback Is On"
-        case .noAnswer: "Tunnel On, No Answer"
-        case .checking: "Checking…"
-        case .off: "Off"
+        case .working: "Loopback 已开"
+        case .noAnswer: "隧道开了，没应答"
+        case .checking: "检查中…"
+        case .off: "关"
         }
     }
 }
@@ -556,11 +556,11 @@ private struct PairingPage: View {
         switch model.pairing {
         case .pin?: return MainAction(title: "Open Settings") { openSettings($0, for: .pairing) }
         case .advertising?: return nil
-        case .failed?: return MainAction(title: "Try Again") { pair($0) }
+        case .failed?: return MainAction(title: "再试一次") { pair($0) }
         default:
             guard SetupStep.onDevicePairing else { return nil }
-            if model.pairingTrouble != nil { return MainAction(title: "Pair Again") { pair($0) } }
-            if model.pairingPath == nil { return MainAction(title: "Start Pairing") { pair($0) } }
+            if model.pairingTrouble != nil { return MainAction(title: "重新配对") { pair($0) } }
+            if model.pairingPath == nil { return MainAction(title: "开始配对") { pair($0) } }
             return nil
         }
     }
@@ -579,72 +579,72 @@ private struct PairingPage: View {
                     .accessibilityLabel(Text(verbatim: pin.map(String.init).joined(separator: " ")))
             } header: {
                 Group {
-                    Text("Pairing Code")
+                    Text("配对码")
                 }
                 .settingsHeader()
             } footer: {
                 Group {
-                    Text("Enter this code in Settings.")
+                    Text("在“设置”中输入此配对码。")
                 }
                 .settingsFooter()
             }
-            Section { Button("Cancel Pairing", role: .destructive) { model.cancelPairing() } }
+            Section { Button("取消配对", role: .destructive) { model.cancelPairing() } }
         case .advertising?:
             Section {
-                Label("Waiting for Settings. Tap Pair with Poki there.", systemImage: "dot.radiowaves.left.and.right")
+                Label("等设置。到那里点「与 Poki 配对」。", systemImage: "dot.radiowaves.left.and.right")
                     .symbolEffect(.pulse, options: .repeating)
-                Label("Open **Settings › Privacy & Security › Developer Mode**.", systemImage: "1.circle").font(.allo(.subheadline))
-                Label("Tap **Pair with Poki** and enter the code from Poki.", systemImage: "2.circle").font(.allo(.subheadline))
+                Label("打开「设置 › 隐私与安全性 › 开发者模式」。", systemImage: "1.circle").font(.allo(.subheadline))
+                Label("点「与 Poki 配对」，输入 Poki 给的配对码。", systemImage: "2.circle").font(.allo(.subheadline))
             }
             Section {
-                Button("Open Settings", systemImage: "gear") { openSettings(model, for: .pairing) }
-                Button("Cancel Pairing", role: .destructive) { model.cancelPairing() }
+                Button("打开“设置”", systemImage: "gear") { openSettings(model, for: .pairing) }
+                Button("取消配对", role: .destructive) { model.cancelPairing() }
             }
         case .failed(let why)?:
             Section { Label(why, systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
         default:
             if let trouble = model.pairingTrouble {
                 Section {
-                    Label(AppLocalization.text(LocalizedStringResource("The phone no longer accepts this pairing: \(trouble)")), systemImage: "exclamationmark.triangle")
+                    Label(AppLocalization.text(LocalizedStringResource("手机不再接受这个配对了：\(trouble)")), systemImage: "exclamationmark.triangle")
                 } footer: {
                     Group {
-                        Text(SetupStep.onDevicePairing ? "This happens after a restore, a reset of Location & Privacy, or when the phone forgot Poki. Pair again; the old key is replaced." : "This happens after a restore, a reset of Location & Privacy, or when the phone forgot Poki. Pair again from Poki Setup on your computer and send the new file here; the old key is replaced.")
+                        Text(SetupStep.onDevicePairing ? "这种情况出现在恢复备份、重置定位与隐私，或手机忘了 Poki 之后。重新配对一次，旧钥匙就被替换。" : "这种情况出现在恢复备份、重置定位与隐私，或手机忘了 Poki 之后。到电脑上的 Poki Setup 重新配对，把新文件发过来，旧钥匙就被替换。")
                     }
                     .settingsFooter()
                 }
             } else if model.pairingPath != nil {
                 Section {
-                    Label("Pairing File Saved", systemImage: "link")
+                    Label("配对文件已保存", systemImage: "link")
                     if let verifiedAt = model.pairingVerifiedAt {
                         Label(AppLocalization.text(LocalizedStringResource("Paired. The phone accepted it at \(verifiedAt.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(AppLocalization.locale))).")), systemImage: "checkmark.seal.fill")
                     } else {
-                        Label("Not Verified Yet", systemImage: "clock").foregroundStyle(.secondary)
+                        Label("尚未验证", systemImage: "clock.fill").foregroundStyle(.secondary)
                     }
                 }
             } else if SetupStep.onDevicePairing {
                 Section {
-                    Label("Connect to Wi‑Fi and tap **Start Pairing**. Allow local network access when prompted.", systemImage: "1.circle").font(.allo(.subheadline))
-                    Label("Poki opens the main Settings page. Go to **Privacy & Security › Developer Mode** and tap **Pair with Poki**.", systemImage: "2.circle").font(.allo(.subheadline))
-                    Label("Enter the code from Poki. If you don’t see it in Settings, return here to read it.", systemImage: "3.circle").font(.allo(.subheadline))
+                    Label("连接 Wi-Fi，点「开始配对」。弹出本地网络权限时允许。", systemImage: "1.circle").font(.allo(.subheadline))
+                    Label("Poki 会打开设置主页。进入「隐私与安全性 › 开发者模式」，点「与 Poki 配对」。", systemImage: "2.circle").font(.allo(.subheadline))
+                    Label("输入 Poki 显示的配对码。如果设置里没看到，就回到这里读码。", systemImage: "3.circle").font(.allo(.subheadline))
                 } header: {
                     Group {
-     Text("How To") 
+     Text("操作方法") 
                     }
                     .settingsHeader()
                 }
             } else {
                 Section {
-                    Label("Pairing on the phone itself needs iOS 27; this iPhone runs iOS \(UIDevice.current.systemVersion). Pair it from a computer instead.", systemImage: "1.circle").font(.allo(.subheadline))
-                    Label("Open **Poki Setup** on your Mac or PC, connect this iPhone by cable, and tap **Pair**. Tap **Trust** on the iPhone when asked.", systemImage: "2.circle")
-                    Label("Send the pairing file here: tap **Scan Pairing Code** below (or scan Poki Setup's code with the Camera), AirDrop the file to this iPhone and open it with Poki, or tap **Import Pairing File** below.", systemImage: "3.circle")
+                    Label("在这部 iPhone 上直接配对需要 iOS 27；这台跑的是 iOS \(UIDevice.current.systemVersion)。改用电脑配对。", systemImage: "1.circle").font(.allo(.subheadline))
+                    Label("在 Mac 或 PC 上打开 **Poki Setup**，用数据线连接这部 iPhone，点 **配对**。iPhone 上弹出时点 **信任**。", systemImage: "2.circle")
+                    Label("把配对文件送到这里：点下面的 **扫描配对码**（或用相机扫 Poki Setup 的码）、AirDrop 到这部 iPhone 并用 Poki 打开，或点下面的 **导入配对文件**。", systemImage: "3.circle")
                 } header: {
                     Group {
-                        Text("How To")
+                        Text("操作方法")
                     }
                     .settingsHeader()
                 } footer: {
                     Group {
-                        Text("No Poki Setup yet? Any lockdown pairing file works: pymobiledevice3, jitterbugpair or StikPair make one.")
+                        Text("还没有 Poki Setup？任何 lockdown 配对文件都行：pymobiledevice3、jitterbugpair、StikPair 都能生成。")
                     }
                     .settingsFooter()
                 }
@@ -658,15 +658,15 @@ private struct PairingPage: View {
         }
         Section {
             if PairingScanner.available {
-                Button("Scan Pairing Code", systemImage: "qrcode.viewfinder") { scanning = true }
+                Button("扫描配对码", systemImage: "qrcode.viewfinder") { scanning = true }
             }
-            Button("Import Pairing File", systemImage: "doc.badge.plus") { importing = true }
+            Button("导入配对文件", systemImage: "doc.badge.plus") { importing = true }
             if SetupStep.onDevicePairing && model.pairing == nil && model.pairingTrouble == nil && model.pairingPath != nil {
-                Button("Pair Again", systemImage: "arrow.triangle.2.circlepath") { Self.pair(model) }
+                Button("重新配对", systemImage: "arrow.triangle.2.circlepath") { Self.pair(model) }
             }
         } header: {
             Group {
-                Text("Other Ways")
+                Text("其他方式")
             }
             .settingsHeader()
         } footer: {
@@ -675,18 +675,18 @@ private struct PairingPage: View {
             }
             .settingsFooter()
         }
-        .sheet(isPresented: $scanning) { PairingScannerSheet().outsideStartFlow() }
+        .sheet(isPresented: $scanning) { PairingScannerSheet().outsideStartFlow().liftModal() }
         // Poki Setup on a computer may be writing the file into Poki right now.
         .task { while !Task.isCancelled { model.lookForHandedPairing(); try? await Task.sleep(for: .seconds(3)) } }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.propertyList, .xml, .data]) { result in
             do { try model.importPairingFile(from: result.get()); importError = nil }
-            catch { importError = AppLocalization.text(LocalizedStringResource("Invalid Pairing File: \(error.localizedDescription)")) }
+            catch { importError = AppLocalization.text(LocalizedStringResource("配对文件不对：\(error.localizedDescription)")) }
         }
         Section {
             diskImage
         } header: {
             Group {
-                Text("Developer Disk Image")
+                Text("开发者磁盘映像")
             }
             .settingsHeader()
         }
@@ -695,20 +695,20 @@ private struct PairingPage: View {
     @ViewBuilder private var diskImage: some View {
         switch model.diskImage.state {
         case .ready:
-            LabeledContent("Status", value: AppLocalization.text(LocalizedStringResource("Ready")))
+            LabeledContent("状态", value: AppLocalization.text(LocalizedStringResource("就绪")))
         case .downloaded:
-            LabeledContent("Status", value: AppLocalization.text(LocalizedStringResource("Downloaded")))
+            LabeledContent("状态", value: AppLocalization.text(LocalizedStringResource("已下载")))
         case .downloading(let step):
-            LabeledContent("Downloading") { HStack { Text(verbatim: "\(step)"); ProgressView() } }
+            LabeledContent("下载中") { HStack { Text(verbatim: "\(step)"); ProgressView() } }
         case .missing:
             if model.diskImage.isChecking {
-                LabeledContent("Status") { HStack { Text("Checking…").foregroundStyle(.secondary); ProgressView() } }
+                LabeledContent("状态") { HStack { Text("正在检查…").foregroundStyle(.secondary); ProgressView() } }
             } else {
-                Button("Download Developer Disk Image") { Task { await model.diskImage.download() } }
+                Button("下载开发者磁盘映像") { Task { await model.diskImage.download() } }
             }
         case .failed(let why):
             Label(why, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
-            Button("Download Again") { Task { await model.diskImage.download() } }
+            Button("重新下载") { Task { await model.diskImage.download() } }
         }
     }
 }
@@ -723,7 +723,7 @@ struct BackgroundPage: View {
         let background = model.background
         Section {
             Button(action: location) {
-                SettingsRow(title: "Location", symbol: "location", value: locationValue,
+                SettingsRow(title: "位置", symbol: "location", value: locationValue,
                             warns: background.allowed && !background.always || background.denied,
                             valueIsAction: background.authorization == .notDetermined,
                             accessory: background.always ? .done : nil)
@@ -732,8 +732,8 @@ struct BackgroundPage: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("background.location")
             Button { if !model.activitiesEnabled { openSettings(model, for: .background) } } label: {
-                SettingsRow(title: "Live Activities", symbol: "platter.filled.bottom.iphone",
-                            value: model.activitiesEnabled ? nil : AppLocalization.text(LocalizedStringResource("Off")),
+                SettingsRow(title: "实时活动", symbol: "platter.filled.bottom.iphone",
+                            value: model.activitiesEnabled ? nil : AppLocalization.text(LocalizedStringResource("关")),
                             warns: !model.activitiesEnabled, accessory: model.activitiesEnabled ? .done : nil)
                     .contentShape(.rect)
             }
@@ -742,9 +742,9 @@ struct BackgroundPage: View {
         } footer: {
             Group {
                 if background.authorization != .notDetermined, !background.always {
-                    Text("Set Location to Always in Settings to finish this step. Poki never records your location.")
+                    Text("到设置里把位置改成「始终」来完成这一步。Poki 从不记录你的位置。")
                 } else {
-                    Text("Poki never records your location.")
+                    Text("Poki 从不记录你的位置。")
                 }
             }
             .settingsFooter()
@@ -754,9 +754,9 @@ struct BackgroundPage: View {
     private var locationValue: String? {
         let background = model.background
         if background.always { return nil }
-        if background.authorization == .notDetermined { return AppLocalization.text(LocalizedStringResource("Allow")) }
-        if background.denied { return AppLocalization.text(LocalizedStringResource("Off")) }
-        return AppLocalization.text(LocalizedStringResource("While Using"))
+        if background.authorization == .notDetermined { return AppLocalization.text(LocalizedStringResource("允许")) }
+        if background.denied { return AppLocalization.text(LocalizedStringResource("关")) }
+        return AppLocalization.text(LocalizedStringResource("使用期间"))
     }
 
     private func location() {
@@ -782,7 +782,7 @@ struct SetupChecklist: View {
                 }
             } footer: {
                 Group {
-                    Text(model.setupReadyForUse ? "Everything Poki needs is in place." : "Poki needs every item ticked before an agent or the chat can use this iPhone. Items tick themselves when the phone can check them.")
+                    Text(model.setupReadyForUse ? "Poki 需要的都齐了。" : "agent 或聊天要用这部 iPhone，每一项都得打上勾。手机能自己检查的项会自己打勾。")
                 }
                 .settingsFooter()
             }
@@ -791,15 +791,15 @@ struct SetupChecklist: View {
                 SetupGuideMe()
             } footer: {
                 Group {
-                    Text("Walks through every item in order. You can close it at any time and pick up from this list.")
+                    Text("按顺序逐项过一遍。随时可以关掉，之后从这份列表接着来。")
                 }
                 .settingsFooter()
             }
         }
         .listStyle(.insetGrouped)
-        .navigationTitle(AppLocalization.text("Setup"))
+        .navigationTitle(AppLocalization.text("设置"))
         .onAppear { model.loopback.resume() }
-        .background(EmptyView().sheet(isPresented: Binding(get: { model.signer.needsCodeSheet && !detailsOpen }, set: { model.signer.needsCodeSheet = $0 })) { VerificationCodeSheet() })
+        .background(EmptyView().sheet(isPresented: Binding(get: { model.signer.needsCodeSheet && !detailsOpen }, set: { model.signer.needsCodeSheet = $0 })) { VerificationCodeSheet().liftModal() })
     }
 }
 
@@ -812,11 +812,11 @@ struct SetupStepRow: View {
         let done = model.stepReadyForUse(step)
         LabeledContent {
             if step == .loopback && !model.loopback.isWorking && (model.hasOpenInProcessSession || model.canStartTasks || model.mountedImageStandsIn) {
-                Text("Local automation ready").foregroundStyle(.secondary)
+                Text("本机自动化可用").foregroundStyle(.secondary)
             } else if step == .loopback && model.loopback.state == .checking && model.setup.loopback != .none {
-                Text("Checking…").foregroundStyle(.secondary)
+                Text("正在检查…").foregroundStyle(.secondary)
             } else if done {
-                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).accessibilityLabel(Text("Done"))
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).accessibilityLabel(Text("已完成"))
             } else {
                 Text(problem).foregroundStyle(.orange)
             }
@@ -828,14 +828,14 @@ struct SetupStepRow: View {
     private var problem: String {
         switch step {
         case .loopback:
-            if model.loopback.state == .noAnswer { return AppLocalization.text(LocalizedStringResource("No Answer")) }
-            return model.setup.loopback == .none ? AppLocalization.text(LocalizedStringResource("Needed")) : AppLocalization.text(LocalizedStringResource("Off"))
+            if model.loopback.state == .noAnswer { return AppLocalization.text(LocalizedStringResource("无应答")) }
+            return model.setup.loopback == .none ? AppLocalization.text(LocalizedStringResource("未完成")) : AppLocalization.text(LocalizedStringResource("关"))
         case .pairing:
-            if model.pairingTrouble != nil { return AppLocalization.text(LocalizedStringResource("Pair Again")) }
-            if model.diskImage.isChecking { return AppLocalization.text(LocalizedStringResource("Checking…")) }
-            if model.pairingPath != nil, !model.diskImage.hasFiles { return AppLocalization.text(LocalizedStringResource("Downloading")) }
-            return AppLocalization.text(LocalizedStringResource("Needed"))
-        default: return AppLocalization.text(LocalizedStringResource("Needed"))
+            if model.pairingTrouble != nil { return AppLocalization.text(LocalizedStringResource("重新配对")) }
+            if model.diskImage.isChecking { return AppLocalization.text(LocalizedStringResource("检查中…")) }
+            if model.pairingPath != nil, !model.diskImage.hasFiles { return AppLocalization.text(LocalizedStringResource("下载中")) }
+            return AppLocalization.text(LocalizedStringResource("未完成"))
+        default: return AppLocalization.text(LocalizedStringResource("未完成"))
         }
     }
 }
@@ -863,11 +863,11 @@ struct SetupStepPage: View {
             } else {
             Section {
                 LabeledContent {
-                    Text(model.isDone(step) ? "Done" : "Needed").foregroundStyle(model.isDone(step) ? Color.green : Color.orange)
+                    Text(model.isDone(step) ? "已完成" : "未完成").foregroundStyle(model.isDone(step) ? Color.green : Color.orange)
                 } label: {
-                    // "Status", not the step's name: the page's title already says it (the owner,
+                    // "状态", not the step's name: the page's title already says it (the owner,
                     // Nov 20 2026: say each thing once).
-                    Label("Status", systemImage: step.symbol)
+                    Label("状态", systemImage: step.symbol)
                 }
             } footer: {
                 Group {
@@ -882,16 +882,16 @@ struct SetupStepPage: View {
                 }
             } header: {
                 Group {
-     Text("How To") 
+     Text("操作方法") 
                 }
                 .settingsHeader()
             }
             Section {
-                if !hero { Button("Open Settings", systemImage: "gear") { openSettings(model, for: step) } }
+                if !hero { Button("打开“设置”", systemImage: "gear") { openSettings(model, for: step) } }
                 Toggle(confirmTitle, isOn: confirmBinding)
             } footer: {
                 Group {
-                    Text("iOS doesn’t let Poki check this one, so turn the switch on once it’s done.")
+                    Text("这一项 iOS 不让 Poki 检查，做完了把开关打开。")
                 }
                 .settingsFooter()
             }
@@ -905,27 +905,27 @@ struct SetupStepPage: View {
     private var lines: [String] {
         switch step {
         case .runner: [
-            "Install **Poki Runner** (poki-runner-unsigned.ipa) with the same tool and Apple ID you used for Poki.",
-            "Open **Settings › General › VPN & Device Management**, tap your Apple ID, then tap **Trust**.",
-            "Don’t open Poki Runner yourself. Poki starts it when an agent needs this iPhone.",
+            "用安装 Poki 的同一套工具和 Apple ID 安装 **Poki Runner**（poki-runner-unsigned.ipa）.",
+            "打开「设置 › 通用 › VPN 与设备管理」，点你的 Apple ID，再点「信任」。",
+            "别自己去开 Poki Runner。需要这部 iPhone 时，Poki 会启动它。",
         ]
         case .developerMode: [
-            SetupStep.inProcess ? "Open **Settings › Privacy & Security › Developer Mode**." : "Open **Settings › Privacy & Security › Developer Mode**. It appears once Poki Runner is installed.",
-            "Turn on Developer Mode, then tap **Restart**.",
-            "After restarting, unlock this iPhone and tap **Turn On**.",
+            SetupStep.inProcess ? "打开「设置 › 隐私与安全性 › 开发者模式」。" : "打开「设置 › 隐私与安全性 › 开发者模式」。Poki Runner 装好后它才出现。",
+            "打开开发者模式，然后点「重启」。",
+            "重启后解锁这部 iPhone，点「打开」。",
         ]
         default: [
-            "Open **Settings › Developer**. It appears once Developer Mode is on.",
-            "Turn on **Enable UI Automation**.",
+            "打开「设置 › 开发者」。开发者模式打开后它才出现。",
+            "打开「启用 UI 自动化」。",
         ]
         }
     }
 
     private var confirmTitle: LocalizedStringKey {
         switch step {
-        case .runner: "Poki Runner Is Installed and Trusted"
-        case .developerMode: "Developer Mode Is On"
-        default: "UI Automation Is On"
+        case .runner: "Poki Runner 已装好并信任"
+        case .developerMode: "开发者模式已打开"
+        default: "UI 自动化已打开"
         }
     }
 
@@ -947,14 +947,14 @@ struct SetupStepPage: View {
             Section {
                 LabeledContent {
                     if step == .loopback && model.loopback.state == .checking && model.setup.loopback != .none {
-                        Text("Checking…").foregroundStyle(.secondary)
+                        Text("正在检查…").foregroundStyle(.secondary)
                     } else {
-                        Text(model.stepReadyForUse(step) ? "Done" : "Needed").foregroundStyle(model.stepReadyForUse(step) ? Color.green : Color.orange)
+                        Text(model.stepReadyForUse(step) ? "已完成" : "未完成").foregroundStyle(model.stepReadyForUse(step) ? Color.green : Color.orange)
                     }
                 } label: {
-                    // "Status", not the step's name: the page's title already says it (the owner,
+                    // "状态", not the step's name: the page's title already says it (the owner,
                     // Nov 20 2026: say each thing once).
-                    Label("Status", systemImage: step.symbol)
+                    Label("状态", systemImage: step.symbol)
                 }
             } footer: {
                 Group {
@@ -984,26 +984,26 @@ struct SetupStepPage: View {
         switch step {
         case .runner:
             InstructionsCard(lines: [
-                "Install **Poki Runner** (poki-runner-unsigned.ipa) with the same tool and Apple ID you used for Poki.",
-                "Open **Settings › General › VPN & Device Management**, tap your Apple ID, then tap **Trust**.",
-                "Don’t open Poki Runner yourself. Poki starts it when an agent needs this iPhone.",
+                "用安装 Poki 的同一套工具和 Apple ID 安装 **Poki Runner**（poki-runner-unsigned.ipa）.",
+                "打开「设置 › 通用 › VPN 与设备管理」，点你的 Apple ID，再点「信任」。",
+                "别自己去开 Poki Runner。需要这部 iPhone 时，Poki 会启动它。",
             ])
             ConfirmCard(step: .runner, title: "Poki Runner is installed and trusted", isOn: binding(\.runnerInstalled))
         case .developerMode:
             InstructionsCard(lines: [
-                SetupStep.inProcess ? "Open **Settings › Privacy & Security › Developer Mode**." : "Open **Settings › Privacy & Security › Developer Mode**. It appears once Poki Runner is installed.",
-                "Turn on Developer Mode, then tap **Restart**.",
-                "After restarting, unlock this iPhone and tap **Turn On**.",
+                SetupStep.inProcess ? "打开「设置 › 隐私与安全性 › 开发者模式」。" : "打开「设置 › 隐私与安全性 › 开发者模式」。Poki Runner 装好后它才出现。",
+                "打开开发者模式，然后点「重启」。",
+                "重启后解锁这部 iPhone，点「打开」。",
             ])
-            ConfirmCard(step: .developerMode, title: "Developer Mode is on", isOn: binding(\.developerMode))
+            ConfirmCard(step: .developerMode, title: "开发者模式已打开", isOn: binding(\.developerMode))
         case .loopback: LoopbackPage(hero: hero)
         case .pairing: PairingPage()
         case .automation:
             InstructionsCard(lines: [
-                "Open **Settings › Developer**. It appears once Developer Mode is on.",
-                "Turn on **Enable UI Automation**.",
+                "打开「设置 › 开发者」。开发者模式打开后它才出现。",
+                "打开「启用 UI 自动化」。",
             ])
-            ConfirmCard(step: .automation, title: "UI Automation is on", isOn: binding(\.uiAutomation))
+            ConfirmCard(step: .automation, title: "UI 自动化已打开", isOn: binding(\.uiAutomation))
         case .background: BackgroundPage()
         }
     }

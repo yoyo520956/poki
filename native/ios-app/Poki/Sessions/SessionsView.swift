@@ -56,7 +56,7 @@ struct SessionsView: View {
         .background(Tint.sidebar.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .alert("Rename Session", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
-            TextField("Name", text: $newName)
+            TextField("名称", text: $newName)
             Button("Cancel", role: .cancel) { renaming = nil }
             Button("Save") {
                 if let session = renaming { store.rename(session.id, to: newName) }
@@ -89,7 +89,7 @@ struct SessionsView: View {
                 openChat()
             } label: {
                 ViewThatFits(in: .horizontal) {
-                    Label("New Conversation", systemImage: "square.and.pencil")
+                    Label("新对话", systemImage: "square.and.pencil")
                         .labelStyle(PillLabelStyle())
                         .fixedSize()
                         .padding(.horizontal, 18)
@@ -108,10 +108,10 @@ struct SessionsView: View {
             .glassSurface(in: Capsule(), tint: Tint.blue, interactive: true)
             .opacity(chat.running ? 0.5 : 1)
             .disabled(chat.running)
-            .accessibilityLabel(Text("New Conversation"))
+            .accessibilityLabel(Text("新对话"))
             .accessibilityIdentifier("threads.newChat")
             .accessibilityShowsLargeContentViewer {
-                Label("New Conversation", systemImage: "square.and.pencil")
+                Label("新对话", systemImage: "square.and.pencil")
             }
             Spacer(minLength: 0)
             SettingsEntryButton()
@@ -202,7 +202,7 @@ struct SessionsView: View {
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             if !inDrawer {
                 if !session.live, sampleHome == nil {
-                    Button("Delete", systemImage: "trash", role: .destructive) { store.delete(session.id) }
+                    Button("Delete", systemImage: "trash.fill", role: .destructive) { store.delete(session.id) }
                 }
                 if !session.live, sampleHome == nil {
                     Button("Archive", systemImage: "archivebox") { store.archive(session.id) }.tint(Tint.blue)
@@ -214,7 +214,7 @@ struct SessionsView: View {
             Button("Rename", systemImage: "pencil") { startRename(session) }
             if !session.live, sampleHome == nil {
                 Button("Archive", systemImage: "archivebox") { store.archive(session.id) }
-                Button("Delete", systemImage: "trash", role: .destructive) { store.delete(session.id) }
+                Button("Delete", systemImage: "trash.fill", role: .destructive) { store.delete(session.id) }
             }
         }
     }
@@ -570,7 +570,7 @@ struct SessionView: View {
             }
         }
         .alert("Rename Session", isPresented: $renaming) {
-            TextField("Name", text: $newName)
+            TextField("名称", text: $newName)
             Button("Cancel", role: .cancel) {}
             Button("Save") { sessionStore.rename(id, to: newName) }
         }

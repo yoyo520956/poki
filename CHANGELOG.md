@@ -10,6 +10,19 @@ Build numbers correspond to the GitHub Actions run number or commit count of the
 
 ## [Unreleased]
 
+### Added
+- A custom OpenAI-compatible service can send with more than one API key. Poki takes turns with the
+  keys: a key the service turns down carries no more requests until it comes back, and the next key
+  takes the same request, so one resting key never fails the chat. Each key goes only to that
+  service's addresses, stays in the iPhone's keychain, and can be tested on its own.
+- Poki learns what each key really survives a minute: lower on a turned-down answer, one higher every
+  ten quiet ones, kept from the last time. What it learned paces the service's keys together, so a
+  busy minute waits for room instead of being turned down.
+- A custom service can name another saved service as the one that answers when every key of the first
+  is resting: one turn goes out on it, and the next turn is back on the service the owner picked.
+- The log line for a custom service names which keys were tried, how many the service turned down, and
+  how long Poki waited for a key, with every key of the service redacted.
+
 ## [0.5.2] - 2026-11-29
 
 Build 2927. Poki Setup 0.2.10.

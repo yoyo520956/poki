@@ -294,7 +294,7 @@ final class Computer: @unchecked Sendable {
             // The picture of the read before, marked with its age, is better than none (gym: three
             // calls blind for 32 s while the runner restarted under load).
             var stale: Data?, staleNote: [String] = []
-            if let old = lastPNG, let at = lastPNGAt, now() - at < 120, let jpeg = try? host.jpeg(fromPNG: old, width: Self.pictureWidth(size), quality: 0.6) {
+            if let old = lastPNG, let at = lastPNGAt, now() - at < 120, let jpeg = try? host.jpeg(fromPNG: old, width: Self.pictureWidth(size), quality: 0.85) {
                 stale = jpeg
                 staleNote = ["the screenshot is the one of the read before, \(Int((now() - at).rounded())) s old (no newer one came)"]
             }
@@ -509,17 +509,27 @@ final class Computer: @unchecked Sendable {
 
         var jpeg: Data?
         let width = Self.pictureWidth(size)
+        // The badges of this same read: the listing's numbers, drawn on the picture, so a number in
+        // the text is a mark on the image (the picture and the listing are one read, one moment).
+        let badges = size.map { SomBadge.badges(of: listed, on: $0) } ?? []
         if let png = reading.png {
-            do { jpeg = try host.jpeg(fromPNG: png, width: width, quality: 0.6) }
+            do { jpeg = try host.jpeg(fromPNG: png, width: width, quality: 0.85, badges: badges, screen: screen) }
             catch { notes.append("screenshot not encoded: \(error)") }
-        } else if let old = lastPNG, let at = lastPNGAt, now() - at < 120, let stale = try? host.jpeg(fromPNG: old, width: width, quality: 0.6) {
+        } else if let old = lastPNG, let at = lastPNGAt, now() - at < 120, let stale = try? host.jpeg(fromPNG: old, width: width, quality: 0.85) {
             // No picture from the runner or the host (a restart under load): the picture of the read
             // before, marked with its age, is better than none (gym: three calls blind for 32 s).
             jpeg = stale
             notes.append("the screenshot is the one of the read before, \(Int((now() - at).rounded())) s old (no newer one came); the elements, when read, are current")
         }
+        // The words on the picture, on the path that already has a tree: a line of where they are, so
+        // a tap can be aimed at text the tree does not carry. Skipped where the read above already
+        // read the picture's text into the listing (a collapsed element, or no tree at all).
+        let textWasReadIntoTheListing = pictureOnly || (!collapsed.isEmpty && (full || emptyWeb))
+        let textMap: ScreenTextMap.Map? = textWasReadIntoTheListing ? nil
+            : await ScreenTextMap.read(png: reading.png, screen: size, host: self.host, until: until)
         let app = reading.foreground?.describe ?? "unknown"
         var header = ["app: \(app)   read: \(ISO8601DateFormatter().string(from: Date())) (\(reading.ms) ms)" + (notes.isEmpty ? "" : "   note: \(notes.joined(separator: "; "))")]
+        if let textMap { header.append(ScreenTextMap.line(textMap)) }
         if let side = reading.foreground?.pokiPane, side == "left" || side == "right" {
             header.append("Duo Split View: Poki is on the \(side). The picture, elements and input are for the \(side == "left" ? "right" : "left") pane.")
         }
@@ -570,14 +580,14 @@ final class Computer: @unchecked Sendable {
     func withPicture(_ text: String, timeout: Double, remember: Bool = true, isErrorWithoutPicture: Bool = true) async -> ToolResult {
         guard timeout > 0.3, let png = try? await runner.screenshot(timeout: min(3, timeout)) else {
             // The runner gives none: the host's own path to the screen, when it has one.
-            if selectedPane == nil, timeout > 0.3, let fallback = runner.screenshotFallback, let png = (try? await withDeadline(6, "the host's screenshot") { await fallback() }) ?? nil, let jpeg = try? host.jpeg(fromPNG: png, width: Self.pictureWidth(size), quality: 0.6) {
+            if selectedPane == nil, timeout > 0.3, let fallback = runner.screenshotFallback, let png = (try? await withDeadline(6, "the host's screenshot") { await fallback() }) ?? nil, let jpeg = try? host.jpeg(fromPNG: png, width: Self.pictureWidth(size), quality: 0.85) {
                 return ToolResult(text: text + "\nscreenshot: the screen now, taken apart from the runner (nothing was sent)", jpeg: jpeg, isError: false, freshPNG: png, observedApp: lastForeground?.describe)
             }
             return ToolResult(text: text + "\nscreenshot: none (the runner did not give one either)", jpeg: nil, isError: isErrorWithoutPicture)
         }
         await updateReadSize(until: now() + 1)
         if remember { lastPNG = png }
-        let jpeg = try? host.jpeg(fromPNG: png, width: Self.pictureWidth(size), quality: 0.6)
+        let jpeg = try? host.jpeg(fromPNG: png, width: Self.pictureWidth(size), quality: 0.85)
         return ToolResult(text: text + (jpeg == nil ? "" : "\nscreenshot: the screen now (nothing was sent)"), jpeg: jpeg, isError: jpeg == nil && isErrorWithoutPicture, freshPNG: png, observedApp: lastForeground?.describe)
     }
 
@@ -1019,7 +1029,7 @@ final class Computer: @unchecked Sendable {
             return .references
         }
         switch kind {
-        case .launch, .handoff, .wait, .waitUntil:
+        case .launch, .open, .handoff, .wait, .waitUntil:
             return true
         case .button:
             return target?.text?.lowercased() == "home" || !evidence.isEmpty
@@ -2877,7 +2887,7 @@ final class Computer: @unchecked Sendable {
             return [(scan.elements == nil ? button : under(button.frame.centre), false, .button)]
         case .swipe: return stroke(in: spec?["in"] ?? action["in"], spec?.string ?? spec?["direction"]?.string ?? "", spec?["distance"]?.string ?? "long")
         case .scrollTo: return stroke(in: spec?["in"], ["down": "up", "up": "down", "right": "left", "left": "right"][spec?["direction"]?.string ?? "down"] ?? "up", "scroll")
-        case .run, .path, .handoff, .key, .button, .launch, .waitUntil, .wait: return []
+        case .run, .path, .handoff, .key, .button, .launch, .open, .waitUntil, .wait: return []
         }
     }
 
@@ -2910,6 +2920,12 @@ final class Computer: @unchecked Sendable {
         switch kind {
         case .launch:
             scan.front = Foreground(bundleID: spec.string ?? spec["bundle"]?.string, name: nil)
+            scan.read = false; scan.typingTarget = nil
+        case .open:
+            // Opening a URL puts an unknown app or page in front (Safari, or the app owning the
+            // scheme): nothing is read yet, and the rules cannot judge what will lie under the next
+            // touch there. The read after the open sees the real screen.
+            scan.front = nil
             scan.read = false; scan.typingTarget = nil
         case .button where spec.text?.lowercased() == "home":
             scan.front = nil

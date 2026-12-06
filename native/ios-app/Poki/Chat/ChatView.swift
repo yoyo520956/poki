@@ -167,7 +167,8 @@ struct ChatView: View {
                                handedOver: model.handoffText != nil || sampleScene == "handoff",
                                plan: chat.planSteps, app: sampleScene == nil ? chat.taskApp : ChatModel.Sample.app(sampleScene),
                                shot: shot, rise: reduceMotion || !(sampleScene == nil || sampleScene == "demo") ? nil : rise,
-                               waitingQuestion: chat.waitingQuestion?.id, answer: { chat.answer($0, picked: true) }, otherAnswer: { writing = true },
+                               waitingQuestion: chat.waitingQuestion?.id, agentArmed: chat.watchdog.armed,
+                               answer: { chat.answer($0, picked: true) }, otherAnswer: { writing = true },
                                cardActions: cardActions) {
                     if let hint = currentSetupHint {
                         SetupHintLine(hint: hint, openSetupStep: openSetupStep, openSetup: openSetup, openModel: openModel)
@@ -211,9 +212,9 @@ struct ChatView: View {
                 if !busy, let question = chat.countedScrollQuestion {
                     if scrollReplyQuestion == question {
                         HStack {
-                            Label("Replying to Poki", systemImage: "arrowshape.turn.up.left")
+                            Label("正在回复 Poki", systemImage: "arrowshape.turn.up.left")
                             Spacer()
-                            Button("New message") { scrollReplyQuestion = nil }
+                            Button("新消息") { scrollReplyQuestion = nil }
                         }
                         .font(.allo(.footnote))
                     } else {
@@ -221,7 +222,7 @@ struct ChatView: View {
                             scrollReplyQuestion = question
                             writing = true
                         } label: {
-                            Label("Reply to Poki", systemImage: "arrowshape.turn.up.left")
+                            Label("回复 Poki", systemImage: "arrowshape.turn.up.left")
                                 .font(.allo(.footnote))
                         }
                         .accessibilityIdentifier("chat.counted-scroll.reply")
@@ -229,6 +230,7 @@ struct ChatView: View {
                 }
                 ComposerInputView(input: draft, focused: $writing, adding: $adding,
                                   settingsPresented: $composerSettingsPresented, running: busy,
+                                  goalReady: chat.goalAuto,
                                   answering: chat.waitingQuestion?.other == true,
                                   waitingForAnswer: chat.waitingQuestion != nil,
                                   progress: progress, restarts: restarts, conversationID: chat.sessionID,
@@ -312,7 +314,7 @@ struct ChatView: View {
                             stopAsking: approval.offersStopAsking ? { model.stopAsking(approval) } : nil)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
         } else if model.passcodeHint {
-            Label(Self.local(AppModel.handoffWording(.automationPasscode)), systemImage: "lock")
+            Label(Self.local(AppModel.handoffWording(.automationPasscode)), systemImage: "lock.fill")
                 .font(.allo(.callout)).padding(12)
                 .frame(maxWidth: .infinity)
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
@@ -320,7 +322,7 @@ struct ChatView: View {
         } else if model.preparingPhone {
             HStack(spacing: 8) {
                 ProgressView()
-                Text("Preparing")
+                Text("正在准备")
             }
             .font(.allo(.callout)).padding(8)
             .accessibilityIdentifier("session.preparing")
@@ -693,6 +695,8 @@ struct ChatTranscript<Footer: View>: View {
     var rise: CGFloat? = nil
     /// The question the task under way waits on, and what its options and Other Answer do.
     var waitingQuestion: String? = nil
+    /// AI 正在控制屏幕（看门狗已 arm）：消息流顶部显示实时监视卡。
+    var agentArmed: Bool = false
     var answer: (String) -> Void = { _ in }
     var otherAnswer: () -> Void = {}
     /// What a result card can do here; nil where the conversation is only shown.
@@ -728,9 +732,15 @@ struct ChatTranscript<Footer: View>: View {
                                             : .opacity.combined(with: .scale(scale: 0.8, anchor: .bottomLeading)))
                 }
                 if canRetry {
-                    Button("Try Again", systemImage: "arrow.clockwise", action: retry)
+                    Button("再试一次", systemImage: "arrow.clockwise", action: retry)
                         .buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.small).tint(Color(.label))
                         .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 4).padding(.bottom, 6)
+                }
+                // 实时监视卡：任务/看门狗运行期间显示，让用户实时看见 AI 点了屏幕哪里。
+                if agentArmed {
+                    AgentWatchCard()
+                        .padding(.top, 6).padding(.bottom, 6)
+                        .transition(.opacity.combined(with: .move(edge: .top)))
                 }
                 footer()
             }
@@ -825,7 +835,7 @@ struct ChatTranscript<Footer: View>: View {
                 }
                 if !text.isEmpty { MessageBubble(direction: .outgoing, text: text, tail: last) }
                 if last, delivered {
-                    Text("Delivered").font(.allo(.caption2, .medium)).foregroundStyle(Color(.secondaryLabel))
+                    Text("已送达").font(.allo(.caption2, .medium)).foregroundStyle(Color(.secondaryLabel))
                         .padding(.horizontal, 4).padding(.bottom, 4)
                         .transition(.opacity)
                 }
@@ -841,7 +851,7 @@ struct ChatTranscript<Footer: View>: View {
             // your grey one. Every request comes through ask_poki, an MCP tool.
             VStack(alignment: .trailing, spacing: 5) {
                 if startsRun(i) || i == 0 {
-                    Text("\(from) asked over MCP").font(.allo(.caption2, .medium)).foregroundStyle(Color(.secondaryLabel)).padding(.trailing, 4)
+                    Text("\(from) 通过 MCP 问的").font(.allo(.caption2, .medium)).foregroundStyle(Color(.secondaryLabel)).padding(.trailing, 4)
                 }
                 MessageBubble(direction: .guest, text: text, tail: isLast(i, poki: false))
             }
@@ -862,7 +872,7 @@ struct ChatTranscript<Footer: View>: View {
             // Your answer to Poki's question: your bubble, marked as an answer.
             VStack(alignment: .trailing, spacing: 4) {
                 MessageBubble(direction: .outgoing, text: text, tail: isLast(i, poki: false))
-                Text("Answered").font(.caption2.weight(.medium)).foregroundStyle(Color(.secondaryLabel))
+                Text("已回答").font(.caption2.weight(.medium)).foregroundStyle(Color(.secondaryLabel))
                     .padding(.horizontal, 4).padding(.bottom, 8)
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
@@ -1008,7 +1018,7 @@ private struct NewestButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: "arrow.down")
-                .font(.allo(.body, .semibold))
+                .font(.allo(.body, .bold))
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .foregroundStyle(Color(.label))
                 .frame(width: controlSize.side, height: controlSize.side)
@@ -1016,10 +1026,10 @@ private struct NewestButton: View {
         }
         .buttonStyle(.plain)
         .glassSurface(in: Circle(), interactive: true)
-        .accessibilityLabel(Text("Newest Messages", tableName: "Chat"))
+        .accessibilityLabel(Text("最新消息", tableName: "Chat"))
         .accessibilityIdentifier("chat.latest")
         .accessibilityShowsLargeContentViewer {
-            Label { Text("Newest Messages", tableName: "Chat") } icon: { Image(systemName: "arrow.down") }
+            Label { Text("最新消息", tableName: "Chat") } icon: { Image(systemName: "arrow.down") }
         }
     }
 }
@@ -1094,7 +1104,7 @@ enum StatusGlyph: Equatable {
         case .ok: Image(systemName: "checkmark").font(.allo(.caption2, .bold)).foregroundStyle(Tint.green)
         case .failed: Image(systemName: "xmark").font(.allo(.caption2, .bold)).foregroundStyle(Tint.red)
         case .working: ProgressView().controlSize(.mini)
-        case .warning: Image(systemName: "exclamationmark.triangle.fill").font(.allo(.caption2)).foregroundStyle(Tint.amber)
+        case .warning: Image(systemName: "exclamationmark.triangle.fill").font(.allo(.caption2, .bold)).foregroundStyle(Tint.amber)
         // The Dynamic Island, small.
         case .island: Capsule().fill(Color(hex: 0x1C1C1E)).frame(width: 22, height: 8)
         case .none: EmptyView()
@@ -1188,9 +1198,9 @@ struct MessageListHeader: View {
                         .frame(width: backSize.side, height: backSize.side).contentShape(.rect)
                 }
                 .buttonStyle(.plain).padding(.leading, 6)
-                .accessibilityLabel(Text("Sessions"))
+                .accessibilityLabel(Text("对话"))
                 .accessibilityShowsLargeContentViewer {
-                    Label("Sessions", systemImage: "chevron.backward")
+                    Label("对话", systemImage: "chevron.backward")
                 }
             }
         }
@@ -1284,7 +1294,7 @@ struct ApprovalNoteCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
-                Image(systemName: symbol).font(.allo(.subheadline, .semibold)).foregroundStyle(tint)
+                Image(systemName: symbol).font(.allo(.subheadline, .bold)).foregroundStyle(tint)
                 Text(verbatim: title).font(.allo(.footnote, .semibold)).foregroundStyle(tint)
                 Spacer(minLength: 4)
                 if note.state == .asking, note.byModel {
@@ -1303,7 +1313,7 @@ struct ApprovalNoteCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if note.state == .refused, note.reply {
-                Text("Say yes in the chat to allow it.").font(.allo(.caption)).foregroundStyle(Color(.secondaryLabel))
+                Text("在对话中回复“允许”即可放行。").font(.allo(.caption)).foregroundStyle(Color(.secondaryLabel))
             }
         }
         .padding(.vertical, 10).padding(.horizontal, 13)
@@ -1393,6 +1403,8 @@ struct ComposerInputView: View {
     @Binding var adding: Bool
     @Binding var settingsPresented: Bool
     var running: Bool
+    /// 新对话的无感全自动待命态：第一句话直接当目标跑，占位符换成提示文案。
+    var goalReady = false
     /// A question from Poki waits and takes the owner's own words: what is typed is the answer, sent
     /// with the arrow while the task keeps running.
     var answering = false
@@ -1578,7 +1590,7 @@ struct ComposerInputView: View {
                             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("composer")) } action: { fieldFrame = $0 }
                             .overlay(alignment: .topLeading) {
                                 if input.isEmpty {
-                                    Text(dictation.on ? "Listening…" : answering ? "Type another answer" : attachments.isEmpty ? "Message Poki" : "Add a message")
+                                    Text(dictation.on ? "Listening…" : answering ? "Type another answer" : goalReady ? "说一句话，我帮你跑完" : attachments.isEmpty ? "Message Poki" : "Add a message")
                                         .foregroundStyle(Tint.homePlaceholder).lineLimit(1)
                                         .padding(.top, 6)
                                         .overlay(alignment: .leading) {
@@ -1709,7 +1721,7 @@ struct ComposerInputView: View {
             guard allAppsAfterAdding else { return }
             allAppsAfterAdding = false
             showingAllApps = true
-        }) { addSheet }
+        }) { addSheet.liftModal() }
         .onAppear { _ = MCPConnectors.shared }
         .onChange(of: focused) { _, now in if !now { mentions.update(nil) } }
         .sheet(isPresented: $showingAllApps, onDismiss: {
@@ -1728,6 +1740,7 @@ struct ComposerInputView: View {
                 },
                 onClose: { showingAllApps = false }
             )
+            .liftModal()
         }
         .onChange(of: conversationID) {
             resumeEditing = false
@@ -1846,7 +1859,7 @@ struct ComposerInputView: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Stop Dictation"))
         .accessibilityShowsLargeContentViewer {
-            Label("Stop Dictation", systemImage: "mic.fill")
+            Label("停止听写", systemImage: "mic.fill")
         }
     }
 
@@ -1863,10 +1876,10 @@ struct ComposerInputView: View {
         }
         .buttonStyle(.plain)
         .disabled(!isSettingsPreview && voice.isOn)
-        .accessibilityLabel(Text("Dictate"))
+        .accessibilityLabel(Text("听写"))
         .accessibilityIdentifier("\(controlIdentifierPrefix).dictate")
         .accessibilityShowsLargeContentViewer {
-            Label("Dictate", systemImage: "mic")
+            Label("听写", systemImage: "mic")
         }
     }
 
@@ -1890,12 +1903,12 @@ struct ComposerInputView: View {
         } label: {
             HStack(spacing: 5) {
                 Group {
-                    if let name { Text(verbatim: name) } else if hasModel { Text("Model") } else { Text("Add Model") }
+                    if let name { Text(verbatim: name) } else if hasModel { Text("模型") } else { Text("添加模型") }
                 }
                 .foregroundStyle(Color(.label))
                 .lineLimit(1)
                 Image(systemName: "chevron.down")
-                    .font(.caption.weight(.semibold))
+                    .font(.caption.weight(.bold))
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
             }
@@ -1954,7 +1967,7 @@ struct ComposerInputView: View {
         .accessibilityAddTraits(adding ? .isSelected : [])
         .accessibilityIdentifier("\(controlIdentifierPrefix).plus")
         .accessibilityShowsLargeContentViewer {
-            Label("Add Apps, Photos or Files", systemImage: "plus")
+            Label("添加应用、照片或文件", systemImage: "plus")
         }
     }
 
@@ -2141,7 +2154,7 @@ struct ComposerInputView: View {
         }
         .contextMenu {
             if !running, hasText {
-                Button("New Line", systemImage: "return") {
+                Button("换行", systemImage: "return") {
                     input.append("\n")
                     focused = true
                 }

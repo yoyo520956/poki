@@ -130,7 +130,7 @@ struct HistoryPage: View {
                     NavigationLink {
                         HistoryGate(whenOff: true) { ScreenHistorySettingsView().settingsPage() }
                     } label: {
-                        Label("Screen History Settings", systemImage: "gearshape")
+                        Label("屏幕记录设置", systemImage: "gearshape.fill")
                     }
                     .accessibilityIdentifier("senses.settings")
                 }
@@ -266,7 +266,7 @@ struct ScreenHistorySettingsView: View {
                     SettingsRow(title: "Keep History For", symbol: "calendar")
                 }
                 Picker(selection: $capture.summaryDays) {
-                    Text("As Long as History").tag(0)
+                    Text("与历史相同").tag(0)
                     Text("1 Month").tag(30)
                     Text("3 Months").tag(90)
                     Text("1 Year").tag(365)
@@ -305,7 +305,7 @@ struct ScreenHistorySettingsView: View {
                 Button(role: .destructive) {
                     clearing = true
                 } label: {
-                    Text("Clear History").frame(maxWidth: .infinity)
+                    Text("清除历史记录").frame(maxWidth: .infinity)
                 }
                 .disabled(size.entries == 0 || lock.asking)
                 .accessibilityIdentifier("screenHistory.clear")
@@ -317,7 +317,7 @@ struct ScreenHistorySettingsView: View {
         .task(id: capture.changes) { size = await HistoryStore.shared.size() }
         .alert(isPresented: $warnsRisk) {
             Alert(title: HistoryRiskText.title, message: HistoryRiskText.body,
-                  primaryButton: .destructive(Text("Turn On Anyway")) {
+                  primaryButton: .destructive(Text("仍然开启")) {
                       lock.acceptRisk()
                       HistoryReconnect.gated($capture.enabled, refused: $needsShortcut).wrappedValue = true
                   },
@@ -330,7 +330,7 @@ struct ScreenHistorySettingsView: View {
             Button("Everything", role: .destructive) { clear { await capture.clearEverything() } }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("What is cleared cannot be brought back.")
+            Text("清除的内容无法恢复。")
         }
     }
 
@@ -386,8 +386,8 @@ private struct HistoryPermissionsPage: View {
         List {
             Section {
                 Picker("Apps", selection: $capture.listMode) {
-                    Text("Exclude These Apps").tag(HistoryCapture.ListMode.exclude)
-                    Text("Include Only These Apps").tag(HistoryCapture.ListMode.include)
+                    Text("排除这些 App").tag(HistoryCapture.ListMode.exclude)
+                    Text("仅包含这些 App").tag(HistoryCapture.ListMode.include)
                 }
                 .pickerStyle(.segmented)
             } footer: {
@@ -404,9 +404,9 @@ private struct HistoryPermissionsPage: View {
                         AppIconView(app: app, size: 28)
                         HistoryAppName(app: app)
                     }
-                    .swipeActions { Button("Remove", role: .destructive) { remove(app) } }
+                    .swipeActions { Button("移除", role: .destructive) { remove(app) } }
                 }
-                if chosen.isEmpty { Text("No Apps").foregroundStyle(.secondary) }
+                if chosen.isEmpty { Text("没有 App").foregroundStyle(.secondary) }
             } header: {
                 Group {
                     Text(LocalizedStringKey(capture.listMode == .exclude ? "Excluded" : "Included"))

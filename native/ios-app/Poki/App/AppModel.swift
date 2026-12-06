@@ -80,6 +80,8 @@ final class AppModel {
     /// Activity's), for the task card of the task under way. Kept in memory only, and dropped when a
     /// task or an agent's session begins or ends, so one task never shows another's screen.
     private(set) var lastShot: UIImage?
+    /// agent 最近一次点击的屏幕点（从 step 摘要解析；swipe、输入等无坐标动作不清零）。
+    private(set) var lastTapPoint: CGPoint?
     /// The runner is stopped until the next agent request (idle, or the owner tapped Stop runner).
     private(set) var runnerPaused = false
     /// The owner paused Poki (Pause, the Hands switch, Stop on the Live Activity), as opposed to the
@@ -385,6 +387,22 @@ final class AppModel {
         if let message = signer.installMessage { return (message, true) }
         let result = await core.tool(name, arguments: arguments)
         return (result.text, result.isError)
+    }
+
+    /// The owner's view of the screen the agent last tapped, for the top bar's ringed thumbnail.
+    func ownerShot() async -> Data? { await core.ownerShot() }
+
+    /// 从 step 摘要里解析 agent 的点击坐标，如 "Tap at 212, 640" / "Tap at 212,640"。
+    /// 解析不出（swipe、输入、返回等没有坐标的动作）时返回 nil，不清零点位。
+    func parseTapPoint(_ summary: String) -> CGPoint? {
+        let pattern = #"(?i)\btap(?:ped)?\s+at\s+(\d+(?:\.\d+)?)\s*[,，]\s*(\d+(?:\.\d+)?)"#
+        guard let re = try? NSRegularExpression(pattern: pattern),
+              let m = re.firstMatch(in: summary,
+                                    range: NSRange(summary.startIndex..., in: summary)),
+              let xr = Range(m.range(at: 1), in: summary),
+              let yr = Range(m.range(at: 2), in: summary),
+              let x = Double(summary[xr]), let y = Double(summary[yr]) else { return nil }
+        return CGPoint(x: x, y: y)
     }
 
     /// The same call with its picture, for the gym scorecard (the Debug probe's `gym` mode).
@@ -2156,6 +2174,7 @@ final class AppModel {
             activity.update { state in state.app = app ?? state.app }
             activity.setThumbnail(thumbnail)
             lastShot = thumbnail.flatMap(UIImage.init(data:))
+            lastTapPoint = parseTapPoint(summary)
             closeAfterTalk()
         case .approvalRequested(let approval):
             let origin = ApprovalClassifier.origin(voiceOn: voice.isOn, outsideSession: approval.sourceSession)

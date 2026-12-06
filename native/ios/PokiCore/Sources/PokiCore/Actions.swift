@@ -10,6 +10,7 @@ import Foundation
 //   {adjust: {ref, value, from?}}              sets a slider: value 0 to 1, "40%", or a number with min and max
 //   {pinch: {ref | x, y, scale}}               {button: "home" | "lock" | "volume_up" | "volume_down"}
 //   {launch: "bundle" | {bundle, fresh?}}      {wait: ms}       {back: true}
+//   {open: "url"}                              opens through the system: a page, an app's scheme, a shortcut
 //   {handoff: {kind, text}} hands a step to the owner on the phone (no input until Done, or {handoff: false})
 //   {wait_until: "text" | {text, gone?, ms?} | {settled: true, ms?}}
 //   {path: {goal, steps: [{tap: "text", intent?}, {type: "…", into?: "text"}, …]}} steps written ahead, by text
@@ -19,7 +20,7 @@ import Foundation
 /// this order: `perform` sends it as that and the approval check (`Computer.sensitive`) judges it as
 /// that, so a new kind of action is not sent before both say what it does.
 enum ActionKind: String, CaseIterable {
-    case run, path, tap, type, back, handoff, key, swipe, scrollTo = "scroll_to", longPress = "long_press", drag, adjust, pinch, button, launch, waitUntil = "wait_until", wait
+    case run, path, tap, type, back, handoff, key, swipe, scrollTo = "scroll_to", longPress = "long_press", drag, adjust, pinch, button, launch, open, waitUntil = "wait_until", wait
 
     init?(_ action: JSON) {
         guard let kind = Self.allCases.first(where: { action[$0.rawValue] != nil }) else { return nil }
@@ -30,7 +31,7 @@ enum ActionKind: String, CaseIterable {
     var movesScreen: Bool {
         switch self {
         case .tap, .type, .back, .key, .swipe, .scrollTo, .longPress, .drag, .adjust, .pinch: true
-        case .run, .path, .handoff, .button, .launch, .waitUntil, .wait: false
+        case .run, .path, .handoff, .button, .launch, .open, .waitUntil, .wait: false
         }
     }
 
@@ -38,7 +39,7 @@ enum ActionKind: String, CaseIterable {
     /// routine.
     func changesScreen(_ action: JSON) -> Bool {
         switch self {
-        case .launch, .run, .path: true
+        case .launch, .run, .path, .open: true
         case .button: action["button"]?.text?.lowercased() == "home"
         default: movesScreen
         }
@@ -50,7 +51,7 @@ enum ActionKind: String, CaseIterable {
         switch self {
         case .tap, .back, .swipe, .scrollTo, .longPress, .drag, .adjust, .pinch: true
         case .type: action["ref"] != nil
-        case .run, .path, .handoff, .key, .button, .launch, .waitUntil, .wait: false
+        case .run, .path, .handoff, .key, .button, .launch, .open, .waitUntil, .wait: false
         }
     }
 }
@@ -314,8 +315,11 @@ extension Computer {
             return (runEndedOnARead ? "run_read" : "run", text)
         case .tap:
             let p = try point(spec)
-            try await tap(p, within: frame(of: spec))
-            return ("tap", "tap \(describe(action))\(offCentre(spec, p))\(fillsScreen(spec, p))\(container(spec))")
+            let within = frame(of: spec)
+            try await tap(p, within: within)
+            let fresh = await FreshReadGuarantee.note(after: "tap", computer: self, until: until)
+            let retry = await TouchFallback.check(spec: spec, at: p, within: within, computer: self, until: until)
+            return ("tap", "tap \(describe(action))\(offCentre(spec, p))\(fillsScreen(spec, p))\(container(spec))\(fresh)\(retry.isEmpty ? "" : "; \(retry)")")
         case .type:
             guard let text = spec.text else { throw ActionFailure(message: "type takes the text to type", delivery: .notSent) }
             let via = action["via"]?.string == "paste" ? "pasted" : "typed"
@@ -348,6 +352,9 @@ extension Computer {
             let reads = await fieldValue(target: target, holding: text, timeout: min(1.5, max(0.3, until - now() - 0.2)))
             let readBack = reads.map { hidden ? "; the field now holds \($0.count) characters" : "; the field now reads \"\($0.count > 200 ? String($0.prefix(190)) + "…" : $0)\"" }
                 ?? "; the field could not be read back (no focused field answered in time), so check the elements or the picture"
+            // After the read-back (which needs the field focused): the keyboard down, so the next
+            // read sees the whole screen.
+            await dismissKeyboard(until: until)
             if let ref = action["ref"]?.int { typedInto = (ref, text) }
             typedText = hidden ? nil : text
             return ("type", "\(describe(action)) (\(via))\(readBack)\(focusNote(reads.map { $0.contains(text) } ?? false))\(note)\(safariAddressNote(target, text))")
@@ -411,7 +418,8 @@ extension Computer {
             } else {
                 try await gesture(path, seconds: ms / 1000, hold: hold / 1000, rest: 0.15, until: until)
             }
-            return ("drag", "drag from [\(Int(from.x)), \(Int(from.y))] to [\(Int(to.x)), \(Int(to.y))] in \(Int(ms)) ms\(hold > 0 ? " after holding \(Int(hold)) ms" : "")")
+            let fresh = await FreshReadGuarantee.note(after: "drag", computer: self, until: until)
+            return ("drag", "drag from [\(Int(from.x)), \(Int(from.y))] to [\(Int(to.x)), \(Int(to.y))] in \(Int(ms)) ms\(hold > 0 ? " after holding \(Int(hold)) ms" : "")\(fresh)")
         case .adjust:
             return ("adjust", try await adjust(spec, until: until))
         case .pinch:
@@ -464,11 +472,31 @@ extension Computer {
                 do { _ = try await runner.input("/wda/apps/launch", ["bundleId": .string(bundle)], timeout: max(3, min(10, until - now() - 0.3))) }
                 catch let e as RunnerError where e.delivery == .notSent { throw Self.launchRefused(bundle, e) }
             } else {
-                do { _ = try await runner.input("/wda/apps/activate", ["bundleId": .string(bundle)], timeout: max(3, min(10, until - now() - 0.3))) }
-                catch let e as RunnerError where e.delivery == .notSent { throw Self.launchRefused(bundle, e) }
+                // Activating an app that is already in front does nothing and costs a second or more
+                // on the phone: the app in front is known from the last read, so a launch that has
+                // nothing to bring forward is answered at once.
+                if await isInFront(bundle) {
+                    note = "; already in front, nothing was sent"
+                } else {
+                    do { _ = try await runner.input("/wda/apps/activate", ["bundleId": .string(bundle)], timeout: max(3, min(10, until - now() - 0.3))) }
+                    catch let e as RunnerError where e.delivery == .notSent { throw Self.launchRefused(bundle, e) }
+                }
             }
             skillStepApp = nil
             return ("launch", "launch \(bundle)\(fresh ? " (fresh)" : "")\(note)")
+        case .open:
+            let url = (spec.string ?? spec["url"]?.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !url.isEmpty else { throw ActionFailure(message: "open takes a URL: https://…, an app's own scheme (weixin://, taobao://, …) or shortcuts://run-shortcut?name=…&input=…", delivery: .notSent) }
+            let scheme = url.lowercased().split(separator: ":").first.map(String.init) ?? ""
+            if ["tel", "sms", "mailto", "facetime", "data", "file", "prefs"].contains(scheme) {
+                throw ActionFailure(message: "open \(url): \(scheme):// is a call, a message or a settings link — the owner's business; use handoff for the owner to do it, or look for the button on screen", delivery: .notSent)
+            }
+            do {
+                _ = try await runner.input("/wda/url", ["url": .string(url)], timeout: 4)
+            } catch let e as RunnerError where e.delivery == .notSent {
+                throw ActionFailure(message: "open \(url): the system refused it (\(e.message))", delivery: .notSent)
+            }
+            return ("open", "open \(url) (the app or page it names comes to the front; the read after it says which)")
         case .waitUntil:
             return ("wait_until", try await waitUntil(spec, until: until))
         case .wait:

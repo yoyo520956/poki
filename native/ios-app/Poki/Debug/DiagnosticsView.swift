@@ -23,7 +23,7 @@ struct DiagnosticsView: View {
                 }
             } header: {
                 Group {
-                    Text("Proxy Loopback Interface")
+                    Text("代理本地连接接口")
                 }
                 .settingsHeader()
             } footer: {
@@ -47,7 +47,7 @@ struct DiagnosticsView: View {
                 Button(running ? "Running…" : "Run Checks") { Task { await run() } }.disabled(running)
             } header: {
                 Group {
-     Text("Checks") 
+     Text("检查") 
                 }
                 .settingsHeader()
             }
@@ -81,14 +81,14 @@ struct DiagnosticsView: View {
         case .retry: "The image is still not mounted. Check the local connection and try again."
         }
         return Section {
-            LabeledContent("Developer Disk Image") {
+            LabeledContent("开发者磁盘映像") {
                 Text(AppLocalization.text(imageStatus))
             }
             Button("Prepare for Cellular", action: model.prepareForCellular)
                 .disabled(!preparation.canPrepare)
         } header: {
             Group {
-                Text("Cellular Startup")
+                Text("蜂窝网络启动")
             }
             .settingsHeader()
         } footer: {
@@ -134,9 +134,9 @@ struct LogView: View {
                 Menu {
                     Button("Copy Log", systemImage: "doc.on.doc") { UIPasteboard.general.string = log.text }
                     ShareLink(item: log.text, subject: Text("Poki log")) { Label("Share Log", systemImage: "square.and.arrow.up") }
-                    Button("Clear", systemImage: "trash", role: .destructive) { log.clear() }
+                    Button("Clear", systemImage: "trash.fill", role: .destructive) { log.clear() }
                 } label: {
-                    Image(systemName: "ellipsis.circle").accessibilityLabel(Text("More"))
+                    Image(systemName: "ellipsis.circle").accessibilityLabel(Text("更多"))
                 }
             }
         }
@@ -156,7 +156,7 @@ struct TestingOptionsView: View {
                 Toggle("ask_poki Tool", isOn: $model.askPokiTool)
             } header: {
                 Group {
-                    Text("Agents")
+                    Text("智能体")
                 }
                 .settingsHeader()
             } footer: {
@@ -170,15 +170,15 @@ struct TestingOptionsView: View {
             // The in-process path's switch and probes (ESP-173, ESP-175).
             InProcessSection()
             Section {
-                LabeledContent("Port on 10.7.0.1") {
-                    TextField(text: $hold.port, prompt: Text(verbatim: "49152")) { Text("Port on 10.7.0.1") }
+                LabeledContent("10.7.0.1 端口") {
+                    TextField(text: $hold.port, prompt: Text(verbatim: "49152")) { Text("10.7.0.1 端口") }
                         .keyboardType(.numberPad).multilineTextAlignment(.trailing).monospacedDigit()
                 }
                 Picker("Experiment", selection: $hold.experiment) {
                     ForEach(Hold.Experiment.allCases) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
                 }
                 .disabled(hold.holding)
-                Button("Start Hold") { hold.start() }.disabled(hold.holding)
+                Button("开始保活测试") { hold.start() }.disabled(hold.holding)
                 Button("Stop", role: .destructive) { hold.stop() }.disabled(!hold.holding)
                 if !hold.log.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {

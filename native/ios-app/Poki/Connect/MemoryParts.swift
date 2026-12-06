@@ -74,7 +74,7 @@ struct MemoryItemRow: View {
             Group {
                 if item.locked {
                     Image(systemName: "lock.fill").font(.allo(.subheadline, .semibold)).foregroundStyle(Color(.label))
-                        .accessibilityLabel(Text("Locked"))
+                        .accessibilityLabel(Text("已锁定"))
                 }
             }
             .frame(width: 18, alignment: .trailing)
@@ -109,7 +109,7 @@ struct MemoryItemRow: View {
         case .memory, .habit:
             // caption2 is the 11 points of the design at the default size, and grows with the text.
             let source = HStack(spacing: 4) {
-                Image(systemName: item.source.symbol).font(.allo(.caption2, .semibold))
+                Image(systemName: item.source.symbol).font(.allo(.caption2, .bold))
                     .foregroundStyle(item.source.isOwners ? Color(.label) : item.source == .unknown ? Color(.secondaryLabel) : Tint.blueText)
                 Text(item.source.label).font(.allo(.footnote, .semibold)).foregroundStyle(Color(.secondaryLabel)).fixedSize()
             }
@@ -209,7 +209,7 @@ struct MemorySourceValue: View {
                 } label: {
                     HStack(spacing: 4) {
                         Text("\(heard.app.map(MemoryFormat.appName) ?? "Poki"), \(MemoryFormat.moment(heard.at))")
-                        Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
+                        Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold))
                     }
                     .font(.allo(.subheadline))
                     .foregroundStyle(Tint.blueText)
@@ -231,7 +231,7 @@ struct UsedIn: View {
                 AppIconView(app: app, size: 20)
                 Text(verbatim: MemoryFormat.appName(app)).font(.allo(.subheadline)).foregroundStyle(Color(.label))
             } else {
-                Text("All Apps").font(.allo(.subheadline)).foregroundStyle(Color(.label))
+                Text("所有 App").font(.allo(.subheadline)).foregroundStyle(Color(.label))
             }
         }
     }
@@ -249,7 +249,7 @@ struct MemoryPill: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                if let symbol { Image(systemName: symbol).font(.system(size: 13, weight: .semibold)) }
+                if let symbol { Image(systemName: symbol).font(.system(size: 13, weight: .bold)) }
                 Text(title).font(.allo(.subheadline, .semibold)).lineLimit(1)
             }
             .foregroundStyle(solid ? Color.white : tint)
@@ -306,11 +306,11 @@ struct MemoryEditor: View {
                         NavigationLink {
                             MemoryAppPicker(selection: $page.draftApp)
                         } label: {
-                            LabeledContent { UsedIn(app: page.draftApp) } label: { Text("Used in").lineLimit(1) }
+                            LabeledContent { UsedIn(app: page.draftApp) } label: { Text("用在").lineLimit(1) }
                         }
                         .accessibilityIdentifier("memory.usedIn")
                     } else {
-                        LabeledContent { UsedIn(app: page.draftApp) } label: { Text("Used in").lineLimit(1) }
+                        LabeledContent { UsedIn(app: page.draftApp) } label: { Text("用在").lineLimit(1) }
                     }
                     Toggle("Locked", isOn: $page.draftLocked)
                         .accessibilityIdentifier("memory.editor.lock")
@@ -397,7 +397,7 @@ struct MemoryAppPicker: View {
                 if !known.isEmpty {
                     Section { ForEach(known, id: \.self) { row($0) } } header: {
                         Group {
-     Text("With Memories") 
+     Text("包含记忆") 
                         }
                         .settingsHeader()
                     }
@@ -405,7 +405,7 @@ struct MemoryAppPicker: View {
                 if !rest.isEmpty {
                     Section { ForEach(rest, id: \.self) { row($0) } } header: {
                         Group {
-     Text("On This iPhone") 
+     Text("在此 iPhone 上") 
                         }
                         .settingsHeader()
                     }
@@ -413,7 +413,7 @@ struct MemoryAppPicker: View {
             } else {
                 let found = (known + rest).filter { MemoryFormat.appName($0).localizedCaseInsensitiveContains(q) || $0.localizedCaseInsensitiveContains(q) }
                 if found.isEmpty {
-                    Text("No results").foregroundStyle(Color(.secondaryLabel))
+                    Text("无结果").foregroundStyle(Color(.secondaryLabel))
                 } else {
                     ForEach(found, id: \.self) { row($0) }
                 }
@@ -432,13 +432,13 @@ struct MemoryAppPicker: View {
             HStack(spacing: 12) {
                 if let app { AppIconView(app: app, size: 29) } else { AboutTile(size: 29) }
                 Group {
-                    if let app { Text(verbatim: MemoryFormat.appName(app)) } else { Text("All Apps") }
+                    if let app { Text(verbatim: MemoryFormat.appName(app)) } else { Text("所有 App") }
                 }
                 .foregroundStyle(Color(.label))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if selection?.lowercased() == app?.lowercased() {
-                    Image(systemName: "checkmark").font(.allo(.body, .semibold)).foregroundStyle(Tint.blueText)
-                        .accessibilityLabel(Text("Selected"))
+                    Image(systemName: "checkmark").font(.allo(.body, .bold)).foregroundStyle(Tint.blueText)
+                        .accessibilityLabel(Text("已选择"))
                 }
             }
         }
@@ -465,7 +465,7 @@ struct MemoryAddRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 10) {
-                Image(systemName: "plus").font(.system(size: 16, weight: .semibold))
+                Image(systemName: "plus").font(.system(size: 16, weight: .bold))
                 Text("Add Memory").font(.allo(.body))
             }
             .foregroundStyle(Tint.blueText)
@@ -496,8 +496,8 @@ struct MemoryPageCard: View {
                         Text(verbatim: item.text).font(.allo(.body)).foregroundStyle(Color(.label))
                             .frame(maxWidth: .infinity, alignment: .leading)
                         if item.locked {
-                            Image(systemName: "lock.fill").font(.allo(.caption, .semibold)).foregroundStyle(Color(.secondaryLabel))
-                                .accessibilityLabel(Text("Locked"))
+                            Image(systemName: "lock.fill").font(.allo(.caption, .bold)).foregroundStyle(Color(.secondaryLabel))
+                                .accessibilityLabel(Text("已锁定"))
                         }
                     }
                     .contentShape(.rect)
@@ -531,7 +531,7 @@ struct MemoryPageEditor: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("One thing to remember on each line", text: $text, axis: .vertical)
+                    TextField("每行写一件要记住的事", text: $text, axis: .vertical)
                         .lineLimit(6...30)
                         .focused($focused)
                         .accessibilityIdentifier("memory.pageEditor")
@@ -554,7 +554,7 @@ struct MemoryPageEditor: View {
                     .settingsFooter()
                 }
             }
-            .navigationTitle(app.map { Text(verbatim: MemoryFormat.appName($0)) } ?? Text("About You"))
+            .navigationTitle(app.map { Text(verbatim: MemoryFormat.appName($0)) } ?? Text("关于你"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -585,7 +585,7 @@ struct MemoryPageEditRow: View {
     var body: some View {
         Button { editing = true } label: {
             HStack(spacing: 10) {
-                Image(systemName: "doc.text").font(.system(size: 16, weight: .semibold))
+                Image(systemName: "doc.text").font(.system(size: 16, weight: .bold))
                 Text("Edit Page").font(.allo(.body))
             }
             .foregroundStyle(Tint.blueText)
@@ -615,8 +615,8 @@ struct MemoryChatRow: View {
             if let url = link.url { openURL(url) }
         } label: {
             HStack(spacing: 10) {
-                Image(systemName: "bubble.left").font(.system(size: 16, weight: .semibold))
-                Text("Tell Poki in Chat").font(.allo(.body))
+                Image(systemName: "bubble.left").font(.system(size: 16, weight: .bold))
+                Text("在聊天里告诉 Poki").font(.allo(.body))
             }
             .foregroundStyle(Tint.blueText)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -636,7 +636,7 @@ struct MemoryChatRow: View {
 struct AboutTile: View {
     var size: CGFloat
     var body: some View {
-        Image(systemName: "person").font(.system(size: size * 0.5, weight: .semibold)).foregroundStyle(Tint.blueText)
+        Image(systemName: "person.fill").font(.system(size: size * 0.5, weight: .bold)).foregroundStyle(Tint.blueText)
             .frame(width: size, height: size)
             .background(Tint.blueSoft, in: .rect(cornerRadius: size * 0.23, style: .continuous))
             .accessibilityHidden(true)
@@ -647,7 +647,7 @@ struct AboutTile: View {
 struct OtherTile: View {
     var size: CGFloat
     var body: some View {
-        Image(systemName: "square.grid.2x2").font(.system(size: size * 0.5)).foregroundStyle(Color(.secondaryLabel))
+        Image(systemName: "square.grid.2x2").font(.system(size: size * 0.5, weight: .bold)).foregroundStyle(Color(.secondaryLabel))
             .frame(width: size, height: size)
             .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: size * 0.23, style: .continuous))
             .accessibilityHidden(true)
@@ -734,15 +734,15 @@ struct MemoryChangeRow: View {
             .foregroundStyle(change.action == .forgot && !change.undone ? Color(.secondaryLabel) : Color(.label))
             .lineLimit(full ? nil : 2)
         if let previous = change.previous {
-            Text("Before: \(previous)").font(.allo(.footnote)).foregroundStyle(Color(.secondaryLabel)).lineLimit(full ? nil : 1)
+            Text("原来：\(previous)").font(.allo(.footnote)).foregroundStyle(Color(.secondaryLabel)).lineLimit(full ? nil : 1)
         }
     }
 
     @ViewBuilder private var undo: some View {
         if change.undone {
-            Text("Undone").font(.allo(.subheadline)).foregroundStyle(Color(.secondaryLabel))
+            Text("已撤销").font(.allo(.subheadline)).foregroundStyle(Color(.secondaryLabel))
         } else if change.canUndo {
-            Button("Undo") { withAnimation { library.undo(change) } }
+            Button("撤销") { withAnimation { library.undo(change) } }
                 .font(.allo(.subheadline, .semibold)).foregroundStyle(Tint.blueText).buttonStyle(.borderless)
                 .accessibilityIdentifier("memory.change.undo")
         }
@@ -798,7 +798,7 @@ struct MemoryUndoToast: View {
         Group {
             if let change = library.lastForgotten {
                 HStack(spacing: 10) {
-                    Text("Forgot “\(change.item.text)”").font(.allo(.subheadline)).foregroundStyle(Color(.label)).lineLimit(1)
+                    Text("已忘记「\(change.item.text)」").font(.allo(.subheadline)).foregroundStyle(Color(.label)).lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Button {
                         withAnimation(.spring(response: 0.38, dampingFraction: 0.9)) { library.undo(change) }
@@ -810,7 +810,7 @@ struct MemoryUndoToast: View {
                                     .rotationEffect(.degrees(-90))
                             }
                             .frame(width: 17, height: 17)
-                            Text("Undo").font(.allo(.subheadline, .semibold)).foregroundStyle(Tint.blueText)
+                            Text("撤销").font(.allo(.subheadline, .semibold)).foregroundStyle(Tint.blueText)
                         }
                         .padding(.leading, 9).padding(.trailing, 12).frame(minHeight: 38)
                         .background(Color(.tertiarySystemFill), in: .capsule)

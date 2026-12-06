@@ -139,16 +139,16 @@ struct ChatGPTSignIn: View {
                         Text(verbatim: authorization.code)
                             .font(.title2.monospaced())
                             .textSelection(.enabled)
-                        Link("Continue to ChatGPT", destination: authorization.url)
+                        Link(AppLocalization.text(LocalizedStringResource("Continue to ChatGPT")), destination: authorization.url)
                     } header: {
-                        Text("Device Code")
+                        Text(AppLocalization.text(LocalizedStringResource("Device Code")))
                     } footer: {
-                        Text("Enter this code on the ChatGPT page to sign in for text chat and live voice.")
+                        Text(AppLocalization.text(LocalizedStringResource("Enter this code on the ChatGPT page to sign in for text chat and live voice.")))
                     }
                 } else {
                     Section {
                         HStack {
-                            Button("Continue with ChatGPT") { authorize(.browser(openBrowser)) }
+                            Button("通过 ChatGPT 继续") { authorize(.browser(openBrowser)) }
                                 .disabled(working)
                                 .accessibilityIdentifier("chatgpt.sign-in.browser")
                             if working {
@@ -157,11 +157,11 @@ struct ChatGPTSignIn: View {
                             }
                         }
                     } footer: {
-                        Text("Use your ChatGPT subscription for text chat and live voice. Your sign-in stays in this iPhone’s Keychain.")
+                        Text(AppLocalization.text(LocalizedStringResource("Use your ChatGPT subscription for text chat and live voice. Your sign-in stays in this iPhone’s Keychain.")))
                     }
                     Section {
                         DisclosureGroup("Other Sign-In Methods") {
-                            Button("Use a Device Code") { authorize(.deviceCode) }
+                            Button("使用设备码登录") { authorize(.deviceCode) }
                                 .accessibilityIdentifier("chatgpt.sign-in.device-code")
                         }
                         .disabled(working)
@@ -170,7 +170,7 @@ struct ChatGPTSignIn: View {
                 }
                 if let problem { Text(verbatim: problem).foregroundStyle(Color(.systemRed)) }
                 if ChatGPTAccount.signedIn {
-                    Section { Button("Sign Out", role: .destructive, action: signOut).disabled(working) }
+                    Section { Button("退出登录", role: .destructive, action: signOut).disabled(working) }
                 }
             }
             .navigationTitle(Text(verbatim: "ChatGPT"))

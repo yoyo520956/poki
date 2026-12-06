@@ -130,22 +130,22 @@ struct CellularTrickSection: View {
             if test.running {
                 Button("Stop", role: .destructive) { test.stop() }
             } else {
-                Button("Start Cellular Connection Test") { test.start(model: model) }
+                Button(AppLocalization.text(LocalizedStringResource("Start Cellular Connection Test"))) { test.start(model: model) }
             }
             if !test.verdict.isEmpty { Text(test.verdict).font(.allo(.callout, .semibold)) }
             ForEach(Array(test.lines.suffix(12).enumerated()), id: \.offset) { _, line in
                 Text(line).font(.caption.monospaced()).textSelection(.enabled)
             }
-            Button("Run Reconnect Now") { Task { _ = await HistoryCollector.shared.reconnect(model, by: "Testing Options") } }
+            Button(AppLocalization.text(LocalizedStringResource("Run Reconnect Now"))) { Task { _ = await HistoryCollector.shared.reconnect(model, by: "Testing Options") } }
                 .disabled(test.running)
         } header: {
             Group {
-                Text("Cellular Connection Test")
+                Text(AppLocalization.text(LocalizedStringResource("Cellular Connection Test")))
             }
             .settingsHeader()
         } footer: {
             Group {
-                Text("1. Turn Wi-Fi off and tap Start. New connections should be refused. 2. Turn Airplane Mode on with Wi-Fi still off, or turn Cellular Data off, and wait until the held tunnel reads. 3. Turn it back. If the held tunnel keeps reading while new connections are refused, the trick works. The log is saved as cellular-trick.json and in the app log.")
+                Text(AppLocalization.text(LocalizedStringResource("1. Turn Wi-Fi off and tap Start. New connections should be refused. 2. Turn Airplane Mode on with Wi-Fi still off, or turn Cellular Data off, and wait until the held tunnel reads. 3. Turn it back. If the held tunnel keeps reading while new connections are refused, the trick works. The log is saved as cellular-trick.json and in the app log.")))
             }
             .settingsFooter()
         }

@@ -109,7 +109,7 @@ public final class LocalRunner: HTTPTransport, @unchecked Sendable {
         var request = Self.request(method: method, path: url.path, body: body)
         let key = request.key
         if key == "GET /status" { return status() }
-        let picture = key == "GET /screenshot"
+        let picture = key == "GET /screenshot" || key == "GET /screenshot/owner"
         let lane = picture ? pictures : queue
         let asked = now()
         // The moment the caller gives up (Runner waits for its timeout and half a second).

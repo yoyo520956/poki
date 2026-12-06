@@ -191,7 +191,7 @@ struct PokiFlight: View {
                             Color.clear.frame(width: side, height: side).contentShape(.circle)
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel(Text("Customize Poki"))
+                        .accessibilityLabel(Text("自定义 Poki"))
                         .accessibilityIdentifier("chat.header.avatar")
                     }
                 }
@@ -291,9 +291,14 @@ struct ChatTopBar: View {
     /// Settings › Models, for the menu's Add Model.
     var openModel: () -> Void = {}
     var openCustomization: (() -> Void)? = nil
+    @Environment(ChatModel.self) private var chat
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Taps on New Conversation on the home page, for a light tap in the hand.
     @State private var homeTaps = 0
+    /// The goal mode panel is up: the app, the objective, the nudge interval.
+    @State private var watchdogSheet = false
+    /// The goal mode controller the panel drives; made once so its phase survives the panel closing.
+    @State private var goalController: GoalModeController?
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -302,13 +307,22 @@ struct ChatTopBar: View {
                     Button(action: openThreads) { glyph("line.3.horizontal") }
                         .buttonStyle(.plain)
                         .glassSurface(in: Circle(), interactive: true)
-                        .accessibilityLabel(Text("Conversations"))
+                        .accessibilityLabel(Text("对话"))
                         .accessibilityIdentifier("chat.threads")
                         .accessibilityShowsLargeContentViewer {
-                            Label("Conversations", systemImage: "line.3.horizontal")
+                            Label("对话", systemImage: "line.3.horizontal")
                         }
                 }
                 Spacer(minLength: 8)
+                // 点不住的小屏优先保「新对话」「目标」：AI 的点击缩略图只在任务跑起来时占位，
+                // 空闲时腾出宽度；再给它一个朗读标签，读屏用户知道那是什么。
+                if busy {
+                    TapChip(active: busy)
+                        .glassSurface(in: Circle(), interactive: false)
+                        .accessibilityLabel(Text("AI 最近点击位置"))
+                }
+                GoalModeBarButton(armed: chat.watchdog.armed) { watchdogSheet = true }
+                    .glassSurface(in: Circle(), interactive: true)
                 Button {
                     if home { homeTaps += 1 }
                     newConversation()
@@ -319,10 +333,10 @@ struct ChatTopBar: View {
                 .glassSurface(in: Circle(), interactive: !busy)
                 .allowsHitTesting(!busy)
                 .sensoryFeedback(.impact(weight: .light), trigger: homeTaps)
-                .accessibilityLabel(Text("New Conversation"))
+                .accessibilityLabel(Text("新对话"))
                 .accessibilityIdentifier("home.newChat")
                 .accessibilityShowsLargeContentViewer {
-                    Label("New Conversation", systemImage: "square.and.pencil")
+                    Label("新对话", systemImage: "square.and.pencil")
                 }
             }
             .padding(.top, (sizes.avatar - sizes.button) / 2)
@@ -337,11 +351,21 @@ struct ChatTopBar: View {
         .frame(maxWidth: 720)
         // A bar's controls stop growing where the system's bars do.
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .sheet(isPresented: $watchdogSheet) {
+            if let goalController {
+                GoalModeSheet(controller: goalController)
+            }
+        }
+        .task {
+            if goalController == nil {
+                goalController = GoalModeController(watchdog: chat.watchdog, send: { text in chat.send(text) })
+            }
+        }
     }
 
     private func glyph(_ symbol: String, dim: Bool = false) -> some View {
         Image(systemName: symbol)
-            .font(.allo(.body, .semibold))
+            .font(.allo(.body, .bold))
             .foregroundStyle(Color(.label).opacity(dim ? 0.35 : 1))
             .frame(width: sizes.button, height: sizes.button)
             .contentShape(.circle)
@@ -357,7 +381,7 @@ struct UpdatePill: View {
         Button(action: open) {
             HStack(spacing: 6) {
                 Image(systemName: "arrow.down.circle.fill").foregroundStyle(Tint.blue)
-                Text("Update Available").foregroundStyle(Color(.label))
+                Text("有可用更新").foregroundStyle(Color(.label))
             }
             .font(.allo(.subheadline, .medium))
             .fixedSize(horizontal: false, vertical: true)
@@ -723,10 +747,10 @@ private struct ShortcutPill: View {
         .simultaneousGesture(LongPressGesture(minimumDuration: 0.4).onEnded { _ in hold(place.frame) })
         .livePillGlass()
         .accessibilityLabel(Text(verbatim: [idea.appName, idea.text].filter { !$0.isEmpty }.joined(separator: ", ")))
-        .accessibilityHint(Text("Puts this in the message field"))
+        .accessibilityHint(Text("填入输入框"))
         // What the menu offers, for VoiceOver, which has no long press.
-        .accessibilityAction(named: Text("Edit"), edit)
-        .accessibilityAction(named: Text("Forget"), forget)
+        .accessibilityAction(named: Text("编辑"), edit)
+        .accessibilityAction(named: Text("忘记"), forget)
         .accessibilityIdentifier("home.idea." + (idea.app.isEmpty ? idea.icon ?? "poki" : idea.app))
     }
 }
