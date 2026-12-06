@@ -267,7 +267,7 @@ final class AppCoreHost: CoreHost, @unchecked Sendable {
         let w = Double(image.width), h = Double(image.height)
         guard w > 0, h > 0, w >= 200 else { return nil }
         let sx = w / screen.width, sy = h / screen.height
-        let renderer = UIGraphicsImageRenderer(size: CGSize(width: w, height: h))
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: w, height: h), format: .default())
         let drawn = renderer.image { _ in
             image.draw(in: CGRect(x: 0, y: 0, width: w, height: h))
             let size = max(12.0, min(18.0, w / 32.0))

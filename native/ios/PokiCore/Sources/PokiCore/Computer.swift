@@ -1029,7 +1029,7 @@ final class Computer: @unchecked Sendable {
             return .references
         }
         switch kind {
-        case .launch, .handoff, .wait, .waitUntil:
+        case .launch, .open, .handoff, .wait, .waitUntil:
             return true
         case .button:
             return target?.text?.lowercased() == "home" || !evidence.isEmpty
@@ -2887,7 +2887,7 @@ final class Computer: @unchecked Sendable {
             return [(scan.elements == nil ? button : under(button.frame.centre), false, .button)]
         case .swipe: return stroke(in: spec?["in"] ?? action["in"], spec?.string ?? spec?["direction"]?.string ?? "", spec?["distance"]?.string ?? "long")
         case .scrollTo: return stroke(in: spec?["in"], ["down": "up", "up": "down", "right": "left", "left": "right"][spec?["direction"]?.string ?? "down"] ?? "up", "scroll")
-        case .run, .path, .handoff, .key, .button, .launch, .waitUntil, .wait: return []
+        case .run, .path, .handoff, .key, .button, .launch, .open, .waitUntil, .wait: return []
         }
     }
 
@@ -2920,6 +2920,12 @@ final class Computer: @unchecked Sendable {
         switch kind {
         case .launch:
             scan.front = Foreground(bundleID: spec.string ?? spec["bundle"]?.string, name: nil)
+            scan.read = false; scan.typingTarget = nil
+        case .open:
+            // Opening a URL puts an unknown app or page in front (Safari, or the app owning the
+            // scheme): nothing is read yet, and the rules cannot judge what will lie under the next
+            // touch there. The read after the open sees the real screen.
+            scan.front = nil
             scan.read = false; scan.typingTarget = nil
         case .button where spec.text?.lowercased() == "home":
             scan.front = nil
