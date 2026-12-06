@@ -509,8 +509,11 @@ final class Computer: @unchecked Sendable {
 
         var jpeg: Data?
         let width = Self.pictureWidth(size)
+        // The badges of this same read: the listing's numbers, drawn on the picture, so a number in
+        // the text is a mark on the image (the picture and the listing are one read, one moment).
+        let badges = size.map { SomBadge.badges(of: listed, on: $0) } ?? []
         if let png = reading.png {
-            do { jpeg = try host.jpeg(fromPNG: png, width: width, quality: 0.85) }
+            do { jpeg = try host.jpeg(fromPNG: png, width: width, quality: 0.85, badges: badges, screen: screen) }
             catch { notes.append("screenshot not encoded: \(error)") }
         } else if let old = lastPNG, let at = lastPNGAt, now() - at < 120, let stale = try? host.jpeg(fromPNG: old, width: width, quality: 0.85) {
             // No picture from the runner or the host (a restart under load): the picture of the read

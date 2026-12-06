@@ -314,6 +314,10 @@ final class InProcessWDA: HTTPTransport, @unchecked Sendable {
             "POST /wda/lock": { [unowned self] _, _ in try self.done(self.native.press("lock")) },
             "POST /wda/pressButton": { [unowned self] body, _ in try self.done(self.native.press(body?["name"]?.string ?? "")) },
             "POST /wda/hideKeyboard": { [unowned self] _, _ in try self.done(self.native.press("escape")) },
+            "POST /wda/url": { [unowned self] body, _ in
+                guard let url = body?["url"]?.string, !url.isEmpty else { throw Refusal("invalid argument", "url takes the URL to open") }
+                return try self.done(self.native.openURL(url))
+            },
             "POST /wda/apps/launch": { [unowned self] body, _ in try self.done(self.native.app(try Self.bundle(body), action: "launch")) },
             "POST /wda/apps/activate": { [unowned self] body, _ in try self.done(self.native.app(try Self.bundle(body), action: "activate")) },
             "POST /wda/apps/terminate": { [unowned self] body, _ in try self.done(self.native.app(try Self.bundle(body), action: "terminate")) },

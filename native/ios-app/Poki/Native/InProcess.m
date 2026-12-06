@@ -2937,6 +2937,26 @@ CGPoint PKWorkspaceLauncherPoint(NSDictionary<NSString *, NSArray<NSValue *> *> 
     }
 }
 
+- (nullable NSString *)openURL:(NSString *)url {
+    NSURL *URL = [NSURL URLWithString:url];
+    if (!URL) return @"not_a_url";
+    if (self.hasDuoCompanionTask) return @"not sent: opening a URL would leave the task's pane";
+    // The daemon session is not needed: the system opens the URL, whichever app names it. Answered
+    // from the main queue because completionHandler: is called there, and the call blocks this
+    // worker until the system says whether it opened.
+    __block NSString *refused = nil;
+    dispatch_semaphore_t done = dispatch_semaphore_create(0);
+    dispatch_async(dispatch_get_main_queue(), ^{
+        UIApplication *app = [UIApplication sharedApplication];
+        [app openURL:URL options:@{} completionHandler:^(BOOL success) {
+            refused = success ? nil : @"the_system_refused_it";
+            dispatch_semaphore_signal(done);
+        }];
+    });
+    if (dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, (int64_t)(8 * NSEC_PER_SEC)))) return @"no_reply";
+    return refused;
+}
+
 /// testmanagerd's answer to one launch or terminate request, or nil within `seconds`.
 static NSString *PKDaemonReply(NSTimeInterval seconds, void (^send)(void (^)(NSError *))) {
     dispatch_semaphore_t done = dispatch_semaphore_create(0);

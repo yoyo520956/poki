@@ -3,6 +3,7 @@ import Foundation
 import ImageIO
 import PokiCore
 import UniformTypeIdentifiers
+import UIKit
 
 /// PokiCore, linked: the on-phone MCP server behind the relay. This maps its events onto the shell's,
 /// and answers its host questions (signing key, connector hashes, JPEG encoding, the runner's state).
@@ -229,15 +230,84 @@ final class AppCoreHost: CoreHost, @unchecked Sendable {
     }
 
     func jpeg(fromPNG png: Data, width: Int, quality: Double) throws -> Data {
+        try encode(png, width: width, quality: quality, badges: nil, screen: nil)
+    }
+
+    func jpeg(fromPNG png: Data, width: Int, quality: Double, badges: [PokiCore.SomBadge], screen: PokiCore.ScreenSize) throws -> Data {
+        try encode(png, width: width, quality: quality, badges: badges, screen: screen)
+    }
+
+    private func encode(_ png: Data, width: Int, quality: Double, badges: [PokiCore.SomBadge]?, screen: PokiCore.ScreenSize?) throws -> Data {
         guard let source = CGImageSourceCreateWithData(png as CFData, nil),
               let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: Self.maxSide(source, width: width)] as CFDictionary) else {
             throw NSError(domain: "Poki", code: 2, userInfo: [NSLocalizedDescriptionKey: "the screenshot is not an image"])
         }
+        // The badges of the same read: the listing's numbers drawn at the elements' frames, on the
+        // picture only (never the screen). The badge number is what the model types, so it taps the
+        // box it sees marked. A number for an element whose frame is off the picture is left out.
+        let marked: CGImage
+        if let badges, !badges.isEmpty, let screen, screen.width > 0, screen.height > 0,
+           let drawn = Self.drawBadges(on: image, badges: badges, screen: screen) {
+            marked = drawn
+        } else {
+            marked = image
+        }
         let out = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(out, UTType.jpeg.identifier as CFString, 1, nil) else { throw NSError(domain: "Poki", code: 3) }
-        CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)
+        CGImageDestinationAddImage(destination, marked, [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)
         guard CGImageDestinationFinalize(destination) else { throw NSError(domain: "Poki", code: 4) }
         return out as Data
+    }
+
+    /// One numbered badge per element, drawn on a copy of the screenshot with UIKit's renderer (so
+    /// the picture stays upright). The badge sits at the element's top-left corner, its number
+    /// readable at the small size the screenshot reaches the model at; a thin outline keeps the
+    /// element's own extent visible for a target the badge would cover.
+    private static func drawBadges(on image: CGImage, badges: [PokiCore.SomBadge], screen: PokiCore.ScreenSize) -> CGImage? {
+        let w = Double(image.width), h = Double(image.height)
+        guard w > 0, h > 0, w >= 200 else { return nil }
+        let sx = w / screen.width, sy = h / screen.height
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: w, height: h))
+        let drawn = renderer.image { _ in
+            image.draw(in: CGRect(x: 0, y: 0, width: w, height: h))
+            let size = max(12.0, min(18.0, w / 32.0))
+            let font = UIFont.boldSystemFont(ofSize: size * 0.66)
+            for badge in badges {
+                let px = badge.frame.x * sx, py = badge.frame.y * sy
+                let rect = CGRect(x: px, y: py, width: badge.frame.width * sx, height: badge.frame.height * sy)
+                // The element's extent, lightly.
+                UIColor.black.withAlphaComponent(0.30).setStroke()
+                let outline = UIBezierPath(rect: rect.insetBy(dx: 0.5, dy: 0.5))
+                outline.lineWidth = 0.8
+                outline.stroke()
+                // The number badge, clamped so it stays on the picture.
+                var bx = px - size * 0.5, by = py - size * 0.5
+                bx = min(max(bx, 2), w - size - 2)
+                by = min(max(by, 2), h - size - 2)
+                let badgeRect = CGRect(x: bx, y: by, width: size, height: size)
+                let color: UIColor = {
+                    switch badge.kind {
+                    case .field: return UIColor(red: 0.42, green: 0.72, blue: 1.0, alpha: 0.95)
+                    case .control: return UIColor(red: 0.45, green: 0.85, blue: 0.55, alpha: 0.95)
+                    case .target: return UIColor(white: 1.0, alpha: 0.95)
+                    }
+                }()
+                color.setFill()
+                UIColor.black.withAlphaComponent(0.85).setStroke()
+                let badgePath = UIBezierPath(roundedRect: badgeRect, cornerRadius: size * 0.22)
+                badgePath.fill()
+                badgePath.lineWidth = 1.0
+                badgePath.stroke()
+                let text = "\(badge.number)" as NSString
+                let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: UIColor.black]
+                let tsize = text.size(withAttributes: attrs)
+                text.draw(in: CGRect(x: badgeRect.midX - tsize.width / 2,
+                                     y: badgeRect.midY - tsize.height / 2,
+                                     width: tsize.width, height: tsize.height),
+                          withAttributes: attrs)
+            }
+        }
+        return drawn.cgImage
     }
 
     /// The thumbnail size limit is the longer side; a portrait screenshot `width` wide has a longer
