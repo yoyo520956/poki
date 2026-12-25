@@ -79,57 +79,15 @@ runs:
         ls -ld /Applications/Xcode*.app 2>/dev/null || true
         SELECTED_OUT="$(mktemp)"
         trap 'rm -f "$SELECTED_OUT"' EXIT
-        # v9-on-0.5.7 trial build: this fork cannot get the xcode-27 larger runner, so the pinned
-        # stable Xcode (27.2) is usually absent. Fall back to the newest Xcode the image has and
-        # say so; the SDK check below becomes a warning instead of a stop.
+        # A fork that cannot get the `xcode-27` larger runner has no image carrying the pinned
+        # stable Xcode (27.2). Then the newest Xcode the image has is used, and the SDK check
+        # below warns instead of stopping. Where the pinned toolchain exists, this is unchanged.
         if ! python3 scripts/release/release-toolchain.py select-xcode \
-              --manifest config/release-toolchain.json \
-              --format github-output > "$SELECTED_OUT" 2> toolchain.err; then
-          echo "::warning::Pinned stable toolchain not on this runner; falling back to the newest installed Xcode."
+               --manifest config/release-toolchain.json \
+               --format github-output > "$SELECTED_OUT" 2> toolchain.err; then
+          echo "::warning::The pinned stable toolchain is not on this runner; using the newest installed Xcode."
           cat toolchain.err || true
-          python3 - "$SELECTED_OUT" <<'PY' >&2
-import glob, os, plistlib, re, subprocess, sys
-apps = glob.glob('/Applications/Xcode*.app')
-def ver(path):
-    try:
-        with open(os.path.join(path, 'Contents', 'version.plist'), 'rb') as f:
-            return plistlib.load(f).get('CFBundleShortVersionString', '0')
-    except Exception:
-        return '0'
-def key(v):
-    return tuple(int(x) if x.isdigit() else 0 for x in re.split(r'[.]', str(v)))
-apps.sort(key=lambda p: key(ver(p)))
-if not apps:
-    sys.exit('no Xcode in /Applications')
-app = apps[-1]
-dev = os.path.join(app, 'Contents', 'Developer')
-def run(*a):
-    return subprocess.run(a, env={**os.environ, 'DEVELOPER_DIR': dev},
-                          capture_output=True, text=True).stdout.strip()
-with open(os.path.join(app, 'Contents', 'version.plist'), 'rb') as f:
-    vp = plistlib.load(f)
-with open(os.path.join(app, 'Contents', 'Info.plist'), 'rb') as f:
-    ip = plistlib.load(f)
-sdk_path = run('xcrun', '--sdk', 'iphoneos', '--show-sdk-path')
-with open(os.path.join(sdk_path, 'SDKSettings.plist'), 'rb') as f:
-    sd = plistlib.load(f)
-with open(os.path.join(sdk_path, 'System', 'Library', 'CoreServices', 'SystemVersion.plist'), 'rb') as f:
-    sv = plistlib.load(f)
-plat = sdk_path.split('/Platforms/')[0] + '/Platforms/iPhoneOS.platform'
-with open(os.path.join(plat, 'version.plist'), 'rb') as f:
-    pv = plistlib.load(f)
-out = {
- 'developer-dir': dev, 'xcode-app': app,
- 'xcode-version': str(vp.get('CFBundleShortVersionString', '')),
- 'xcode-build': str(vp.get('ProductBuildVersion', '')),
- 'dt-xcode': str(ip.get('DTXcode', '')),
- 'sdk-name': str(sd.get('CanonicalName', '')),
- 'sdk-version': str(sd.get('Version', '')),
- 'sdk-build': str(sv.get('ProductBuildVersion', '')),
- 'platform-build': str(pv.get('ProductBuildVersion', '')),
-}
-open(sys.argv[1], 'w').write('\n'.join(f'{k}={v}' for k, v in out.items()) + '\n')
-PY
+          python3 scripts/release/xcode-fallback.py > "$SELECTED_OUT"
         fi
         cat "$SELECTED_OUT" >> "$GITHUB_OUTPUT"
         DEVELOPER_DIR_SELECTED="$(awk -F= '$1 == "developer-dir" { print substr($0, index($0, "=") + 1) }' "$SELECTED_OUT")"
