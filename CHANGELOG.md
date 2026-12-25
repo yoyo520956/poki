@@ -10,6 +10,29 @@ Build numbers correspond to the GitHub Actions run number or commit count of the
 
 ## [Unreleased]
 
+### Added
+- v9 merge on 0.5.7: Set-of-Marks badges. Every listed element's number is drawn on the
+  screenshot it came from (text fields blue, switches green, everything else white), so
+  "tap 7" is the box marked 7 and no frame has to be read off the picture by eye. Drawn by the
+  host through `jpegPair(fromPNG:width:quality:thumbnailWidth:thumbnailQuality:badges:screen:)`;
+  a host that cannot draw answers with the plain picture.
+- v9 merge: `{open: "url"}` action. Opens a URL through the system — an http/https page, an app's
+  own scheme, or `shortcuts://run-shortcut?name=…` — instead of tapping through to it. Calls,
+  messages and settings links are refused and go to the owner; payments, sign-in and checkout
+  links are the owner's call too.
+- v9 merge: keyboard discipline in the goal-mode contract — type into a field that already
+  holds focus instead of tapping it again, and put the keyboard down with escape or its own
+  dismiss key before anything else.
+- Multi-key rotation (kept from the fork): several keys per custom service, round-robin /
+  least-used / least-limited order, a key turned down by 429/401/403 rests and the request
+  moves to the next one, a learned per-key RPM limit, and a provider-minute budget. Settings
+  live in the custom provider editor (`KeyPoolSection`, `RoutingSection`, `FallbackModelSection`).
+
+### Fixed
+- v9 merge: `cache_control` on the Anthropic request moved from the top level to the system
+  content block and the last tool — a top-level key is ignored, so every step rebuilt the
+  prompt instead of reading it from the cache.
+
 ## [0.5.7-beta.1] - 2026-12-25
 
 Build 3210. Poki Setup 0.2.12.
