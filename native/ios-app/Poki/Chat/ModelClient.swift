@@ -125,6 +125,20 @@ final class AnthropicClient: ModelClient {
             safe["content"] = blocks
             return safe
         }
+        // The growing conversation prefix is cached too: Anthropic accepts up to four marks, so the
+        // last message's last block carries one. Copied for this request only — the stored history
+        // stays plain, so the mark always lands on the newest block.
+        var markedHistory = history
+        if let lastIndex = markedHistory.indices.last {
+            var last = markedHistory[lastIndex]
+            if var blocks = last["content"] as? [[String: Any]], !blocks.isEmpty {
+                blocks[blocks.count - 1]["cache_control"] = ["type": "ephemeral"]
+                last["content"] = blocks
+            } else if let text = last["content"] as? String {
+                last["content"] = [["type": "text", "text": text, "cache_control": ["type": "ephemeral"]]]
+            }
+            markedHistory[lastIndex] = last
+        }
         var body: [String: Any] = [
             "model": model,
             "max_tokens": 16000,
@@ -138,7 +152,7 @@ final class AnthropicClient: ModelClient {
                 if index == tools.count - 1 { entry["cache_control"] = ["type": "ephemeral"] }
                 return entry
             },
-            "messages": history,
+            "messages": markedHistory,
             // Many steps with tools: medium effort is the guide's starting point for this kind of work.
             "output_config": ["effort": "medium"],
         ]
