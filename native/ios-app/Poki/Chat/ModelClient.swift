@@ -128,11 +128,17 @@ final class AnthropicClient: ModelClient {
         var body: [String: Any] = [
             "model": model,
             "max_tokens": 16000,
-            "system": instructions,
-            "tools": tools.map { ["name": $0.name, "description": $0.description, "input_schema": $0.schema] },
+            // The prompt and the tools never change during a chat: every step after the first reads
+            // them from the cache. Anthropic only honours `cache_control` on a content block, so the
+            // system prompt is a block with the mark and the last tool carries it; a top-level key is
+            // silently ignored and every step would rebuild the prompt.
+            "system": [["type": "text", "text": instructions, "cache_control": ["type": "ephemeral"]]],
+            "tools": tools.enumerated().map { index, tool -> [String: Any] in
+                var entry: [String: Any] = ["name": tool.name, "description": tool.description, "input_schema": tool.schema]
+                if index == tools.count - 1 { entry["cache_control"] = ["type": "ephemeral"] }
+                return entry
+            },
             "messages": history,
-            // The prompt and the tools never change during a chat: every step after the first reads them from the cache.
-            "cache_control": ["type": "ephemeral"],
             // Many steps with tools: medium effort is the guide's starting point for this kind of work.
             "output_config": ["effort": "medium"],
         ]
