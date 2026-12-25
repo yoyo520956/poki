@@ -5,9 +5,14 @@ permissions:
   contents: read
 jobs:
   probe:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14, macos-15, macos-26, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     steps:
       - run: |
-          echo "ubuntu runner ok: $(uname -a)"
-          date -u
+          echo "runner ok: ${{ matrix.os }}"
+          xcodebuild -version || true
+          xcrun --sdk iphoneos --show-sdk-version || true
