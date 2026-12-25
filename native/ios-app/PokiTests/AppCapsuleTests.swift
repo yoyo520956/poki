@@ -57,6 +57,15 @@ final class AppCapsuleTests: XCTestCase {
         }
     }
 
+    func testGenericMusicRequestDoesNotNameAppleMusic() {
+        XCTAssertFalse(AppIconStore.bundleIDs(namedIn: "Play some music").contains("com.apple.Music"))
+        XCTAssertEqual(AppIconStore.bundleIDs(namedIn: "打开apple music"), ["com.apple.Music"])
+        XCTAssertEqual(AppIconStore.bundleIDs(namedIn: "用Apple music 播放歌单"), ["com.apple.Music"])
+        XCTAssertFalse(AppIconStore.bundleIDs(namedIn: "pineapple music").contains("com.apple.Music"))
+        XCTAssertEqual(AppIconStore.bundleIDs(namedIn: "Play some music in Apple Music"), ["com.apple.Music"])
+        XCTAssertEqual(AppIconStore.bundleIDs(namedIn: "Open Music"), ["com.apple.Music"])
+    }
+
     func testNetEaseCloudMusicRecognizesCommonChineseShortNames() {
         let music = "com.netease.cloudmusic"
         for name in ["网易云", "網易雲", "网易云音乐", "網易雲音樂"] {
@@ -113,6 +122,91 @@ final class AppCapsuleTests: XCTestCase {
         XCTAssertEqual(apps("Buy a red dress and find a podcast"), [])
         XCTAssertEqual(apps("打开QQ 音乐放首歌"), ["com.tencent.QQMusic"])
         XCTAssertEqual(apps("Post on X"), ["com.atebits.Tweetie2"])
+        // Emails, URLs, and dotted domains must not create inline app or connector capsules.
+        for address in [
+            "user@example.com",
+            "foo.bar@trip.com",
+            "hello@wecom.cn",
+            "https://example.com",
+            "https://trip.com",
+            "www.trip.com/hotels",
+            "example.org",
+            "sub.domain.io",
+            "wecom.cn",
+            "user@gmail.com",
+            "wecom!@example.com",
+            "wecom'foo@example.com",
+            "wecom'foo/@example.com",
+            "\"wecom\"@example.com",
+            "\"hello\"@wecom",
+            "@wecom/file",
+            "@wecom/文件",
+            "@wecom/文件/携程",
+            "folder/wecom",
+            "folder/(@wecom)",
+            "folder/携程",
+            "folder/@携程",
+            "folder/目录/携程",
+            "目录/(@wecom)",
+            "目录/@携程",
+            "目录/携程",
+            "/@企业微信",
+            "user@例子wecom",
+            "user@例子Trip.com",
+            "例子.中国/(@wecom)",
+            "@Acme.携程",
+            "Trip.com.中国",
+            "例子.携程.中国",
+            "user@例子.携程.中国",
+            "https://[2001:db8::1]/wecom",
+            "https://user@[2001:db8::1]/wecom",
+            "https://user;tag@localhost/wecom",
+            "https://user(foo)@localhost/wecom",
+            "https://user(foo)@[2001:db8::1]/wecom",
+            "https://例子.中国/wecom",
+            "https://例子.携程.中国",
+            "https://abc例子.cn/wecom",
+            "url=https://example.com/wecom",
+            "URL:https://example.com/wecom",
+            "link=https://例子.中国/wecom",
+            "user@携程.cn",
+            "https://携程.cn",
+            "www.携程.cn",
+            "携程@example.com",
+        ] {
+            XCTAssertEqual(apps(address), [], address)
+            XCTAssertEqual(joined(address), address)
+        }
+        // Standalone app names after an email or standalone dotted brand names still become capsules.
+        XCTAssertEqual(apps("send to user@example.com via wecom"), ["com.tencent.ww"])
+        XCTAssertEqual(apps("Open Trip.com"), ["ctrip.com"])
+        XCTAssertEqual(apps("Use Ele.me"), ["me.ele.ios.eleme"])
+    }
+
+    func testIconRefreshDuringCompositionRedrawsAfterCommit() throws {
+        let field = CapsuleTextView()
+        field.font = CapsuleTextView.bodyFont
+        field.setPlain("打开淘宝 ")
+        let range = NSRange(location: 0, length: field.textStorage.length)
+        var original: PillTextAttachment?
+        field.textStorage.enumerateAttribute(.attachment, in: range) { value, _, _ in
+            if let attachment = value as? PillTextAttachment { original = attachment }
+        }
+        let before = try XCTUnwrap(original)
+        field.setMarkedText("nihao", selectedRange: NSRange(location: 5, length: 0))
+        XCTAssertNotNil(field.markedTextRange)
+        NotificationCenter.default.post(name: AppIconStore.changed, object: AppIconStore.shared)
+        field.unmarkText()
+        let plain = field.plainText
+        let selection = field.selectedRange
+        field.reconcile()
+        var updated: PillTextAttachment?
+        field.textStorage.enumerateAttribute(.attachment, in: NSRange(location: 0, length: field.textStorage.length)) { value, _, _ in
+            if let attachment = value as? PillTextAttachment { updated = attachment }
+        }
+        XCTAssertFalse(before === updated)
+        XCTAssertEqual(field.plainText, plain)
+        XCTAssertEqual(field.selectedRange, selection)
     }
 
     func testOneBackspaceRemovesTheWholeCapsule() {

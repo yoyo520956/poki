@@ -1,9 +1,10 @@
+import CoreGraphics
+import UIKit
 import CryptoKit
 import Foundation
 import ImageIO
 import PokiCore
 import UniformTypeIdentifiers
-import UIKit
 
 /// PokiCore, linked: the on-phone MCP server behind the relay. This maps its events onto the shell's,
 /// and answers its host questions (signing key, connector hashes, JPEG encoding, the runner's state).
@@ -36,6 +37,7 @@ final class LiveCore: CoreSession {
         config.resolveInstalledApp = { KnownApps.installedLaunchID($0, isInstalled: Self.isInstalledOnPhone) }
         config.appNames = { SpeedOptions.appNames }
         config.quickRead = { SpeedOptions.quickRead }
+        config.topSafeArea = { ActivityController.currentTopSafeAreaGeometry() }
         config.screenHistory = HistoryStore.agentSource
         core = PokiCore(config: config, host: host, transport: transport)
         (events, continuation) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(64))
@@ -59,9 +61,7 @@ final class LiveCore: CoreSession {
         if Thread.isMainThread {
             return MainActor.assumeIsolated { AppIconStore.installedOnPhone(id) == true }
         }
-        return DispatchQueue.main.sync {
-            MainActor.assumeIsolated { AppIconStore.installedOnPhone(id) == true }
-        }
+        return AppIconStore.cachedInstalledOnPhone(id) == true
     }
 
     deinit { pump?.cancel() }
@@ -74,12 +74,13 @@ final class LiveCore: CoreSession {
     }
     func stop() { core.stop(); continuation.yield(.relay(.off)) }
     func resolveApproval(id: String, approved: Bool) { core.resolveApproval(id: id, approved: approved) }
+    var hasPendingDecision: Bool { core.pendingApproval != nil || core.handoff != nil }
+    var hasActiveDecision: Bool { core.hasActiveDecision }
     /// The person finished a handed-off screen (Done on the Live Activity): PokiCore lets inputs through again.
     func handoffDone(id: String) { core.handoffDone(id: id) }
     func clearTap(on text: String, inApp bundleID: String?, named name: String?, waiting seconds: Double) async -> TapClearance {
         await core.clearTap(on: text, inApp: bundleID, named: name, waiting: seconds)
     }
-    func ownerShot() async -> Data? { await core.ownerShot() }
     func clearConnectorStep(connector: String, summary: String, always: Bool, waiting seconds: Double) async -> TapClearance {
         await core.clearConnectorStep(connector: connector, summary: summary, always: always, waiting: seconds)
     }
@@ -90,6 +91,8 @@ final class LiveCore: CoreSession {
         core.saveTaskMemories(writes, conversation: conversation, task: task)
     }
     func tool(_ name: String, arguments: String) async -> ToolResult { await core.tool(name, arguments: arguments) }
+    func discardVoiceOrigin(startedAt: TimeInterval) { core.discardVoiceOrigin(startedAt: startedAt) }
+    func fastVoiceTool(_ name: String, arguments: String) async -> ToolResult { await core.fastVoiceTool(name, arguments: arguments) }
     /// `look`, `do` or `status` for the chat's model loop inside the app.
     /// `conversation`: the chat a `skills` call comes from, kept with a note as where it was heard.
     func callTool(_ name: String, arguments: String, localSession: String? = nil, expectedApps: Set<String>? = nil, conversation: String? = nil, localTask: String? = nil, offeredMemoryIDs: Set<String> = [], onActionSucceeded: PokiCore.ActionSucceeded? = nil) async -> PokiCore.ToolAnswer {
@@ -160,8 +163,20 @@ final class AppCoreHost: CoreHost, @unchecked Sendable {
     private var paused = false
     private var wake: (@Sendable () -> Void)?
     private var warm: (@Sendable () -> Void)?
+    private var taskReturning: (@Sendable (String) async -> Void)?
+    private var taskFinished: (@Sendable (String) async -> Void)?
     private var retry: (@Sendable () -> Void)?
-    private var autoUnlock: (@Sendable (Double) async -> Bool)?
+    private var autoUnlock: (@Sendable (Double) async -> AutoUnlockOutcome)?
+    private var fastVoiceAutoUnlock: (@Sendable (Double) async -> AutoUnlockOutcome)?
+    private var automationEpoch = PhoneOperationCancellation()
+
+    var automationCancellation: PhoneOperationCancellation? { lock.withLock { automationEpoch } }
+    func invalidateAutomation() {
+        lock.withLock {
+            automationEpoch.cancel()
+            automationEpoch = PhoneOperationCancellation()
+        }
+    }
 
     func update(key: Curve25519.Signing.PrivateKey?, hashes: [String]) { lock.withLock { self.key = key; self.hashes = hashes } }
     func update(runner: RunnerState) { lock.withLock { self.runner = runner } }
@@ -170,10 +185,38 @@ final class AppCoreHost: CoreHost, @unchecked Sendable {
     func onRestart(_ action: @escaping @Sendable () -> Void) { lock.withLock { restart = action } }
     func onWake(_ action: @escaping @Sendable () -> Void) { lock.withLock { wake = action } }
     func onWarmUp(_ action: @escaping @Sendable () -> Void) { lock.withLock { warm = action } }
-    func onAutoUnlock(_ action: @escaping @Sendable (Double) async -> Bool) { lock.withLock { autoUnlock = action } }
-    func unlockForLocalTask(timeout: Double) async -> Bool {
-        let unlock = lock.withLock { autoUnlock }
-        return await unlock?(timeout) ?? false
+    func onExternalTaskReturning(_ action: @escaping @Sendable (String) async -> Void) {
+        lock.withLock { taskReturning = action }
+    }
+    func externalTaskReturning(session: String) async {
+        let action = lock.withLock { taskReturning }
+        await action?(session)
+    }
+    func onExternalTaskFinished(_ action: @escaping @Sendable (String) async -> Void) {
+        lock.withLock { taskFinished = action }
+    }
+    func externalTaskFinished(session: String) async {
+        let action = lock.withLock { taskFinished }
+        await action?(session)
+    }
+
+    func onAutoUnlock(_ action: @escaping @Sendable (Double) async -> AutoUnlockOutcome) { lock.withLock { autoUnlock = action } }
+    func onFastVoiceAutoUnlock(_ action: @escaping @Sendable (Double) async -> AutoUnlockOutcome) { lock.withLock { fastVoiceAutoUnlock = action } }
+    func unlockForLocalTask(timeout: Double) async -> AutoUnlockOutcome {
+        guard !PhoneOperationCancellation.stopped else { return .failed }
+        guard let unlock = lock.withLock({ autoUnlock }) else {
+            await MainActor.run { AppLog.shared.add("auto-unlock", "request skipped: no handler registered") }
+            return .skipped
+        }
+        return await unlock(timeout)
+    }
+    func unlockForFastVoice(timeout: Double) async -> AutoUnlockOutcome {
+        guard !PhoneOperationCancellation.stopped else { return .failed }
+        guard let unlock = lock.withLock({ fastVoiceAutoUnlock }) else {
+            await MainActor.run { AppLog.shared.add("auto-unlock", "fast voice request skipped: no handler registered") }
+            return .skipped
+        }
+        return await unlock(timeout)
     }
     /// A tool call found automation failed or not open yet: the app may try again (the in-process session, ESP-152).
     func onRetry(_ action: @escaping @Sendable () -> Void) { lock.withLock { retry = action } }
@@ -201,6 +244,7 @@ final class AppCoreHost: CoreHost, @unchecked Sendable {
     /// which waits for it: the call that heard the failure has already ended without asking.
     func runnerState() -> RunnerState {
         let (state, then) = lock.withLock { () -> (RunnerState, (@Sendable () -> Void)?) in
+            guard !PhoneOperationCancellation.stopped else { return (runner, nil) }
             guard paused else {
                 // Failed, or still starting: the app is asked to (re)open its session. Opening is
                 // idempotent and the app ignores the ask while an open is under way, so a call that
@@ -222,48 +266,111 @@ final class AppCoreHost: CoreHost, @unchecked Sendable {
         return state
     }
     func restartRunner() {
-        let (wasPaused, wake, restart) = lock.withLock { () -> (Bool, (@Sendable () -> Void)?, (@Sendable () -> Void)?) in
-            let was = paused; paused = false
-            return (was, self.wake, self.restart)
+        let action = lock.withLock { () -> (@Sendable () -> Void)? in
+            guard !PhoneOperationCancellation.stopped else { return nil }
+            let action = paused ? wake : restart
+            paused = false
+            return action
         }
-        if wasPaused { wake?() } else { restart?() }
+        action?()
     }
+
+    private var lastEncoded: (png: Data, width: Int, quality: Double, thumbWidth: Int, thumbQuality: Double, pair: EncodedPicturePair)?
+    private var lastSingleEncoded: (png: Data, width: Int, quality: Double, jpeg: Data)?
 
     func jpeg(fromPNG png: Data, width: Int, quality: Double) throws -> Data {
-        try encode(png, width: width, quality: quality, badges: nil, screen: nil)
-    }
-
-    func jpeg(fromPNG png: Data, width: Int, quality: Double, badges: [PokiCore.SomBadge], screen: PokiCore.ScreenSize) throws -> Data {
-        try encode(png, width: width, quality: quality, badges: badges, screen: screen)
-    }
-
-    private func encode(_ png: Data, width: Int, quality: Double, badges: [PokiCore.SomBadge]?, screen: PokiCore.ScreenSize?) throws -> Data {
-        guard let source = CGImageSourceCreateWithData(png as CFData, nil),
+        if let cached = lock.withLock({ () -> Data? in
+            if let c = lastSingleEncoded, c.width == width, c.quality == quality, c.png == png {
+                return c.jpeg
+            }
+            if let p = lastEncoded, p.width == width, p.quality == quality, p.png == png {
+                return p.pair.jpeg
+            }
+            return nil
+        }) {
+            return cached
+        }
+        guard png.count >= 16,
+              let source = CGImageSourceCreateWithData(png as CFData, nil),
+              CGImageSourceGetCount(source) > 0,
               let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: Self.maxSide(source, width: width)] as CFDictionary) else {
             throw NSError(domain: "Poki", code: 2, userInfo: [NSLocalizedDescriptionKey: "the screenshot is not an image"])
         }
-        // The badges of the same read: the listing's numbers drawn at the elements' frames, on the
-        // picture only (never the screen). The badge number is what the model types, so it taps the
-        // box it sees marked. A number for an element whose frame is off the picture is left out.
-        let marked: CGImage
-        if let badges, !badges.isEmpty, let screen, screen.width > 0, screen.height > 0,
-           let drawn = Self.drawBadges(on: image, badges: badges, screen: screen) {
-            marked = drawn
-        } else {
-            marked = image
+        let encoded = try Self.encodeJPEG(image, quality: quality)
+        lock.withLock {
+            lastSingleEncoded = (png, width, quality, encoded)
         }
-        let out = NSMutableData()
-        guard let destination = CGImageDestinationCreateWithData(out, UTType.jpeg.identifier as CFString, 1, nil) else { throw NSError(domain: "Poki", code: 3) }
-        CGImageDestinationAddImage(destination, marked, [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)
-        guard CGImageDestinationFinalize(destination) else { throw NSError(domain: "Poki", code: 4) }
-        return out as Data
+        return encoded
+    }
+
+    func jpegPair(fromPNG png: Data, width: Int, quality: Double, thumbnailWidth: Int, thumbnailQuality: Double) throws -> EncodedPicturePair {
+        if let cached = lock.withLock({ () -> EncodedPicturePair? in
+            guard let c = lastEncoded, c.width == width, c.quality == quality,
+                  c.thumbWidth == thumbnailWidth, c.thumbQuality == thumbnailQuality,
+                  c.png == png else { return nil }
+            return c.pair
+        }) {
+            return cached
+        }
+        guard png.count >= 16,
+              let source = CGImageSourceCreateWithData(png as CFData, nil),
+              CGImageSourceGetCount(source) > 0,
+              let mainImage = CGImageSourceCreateThumbnailAtIndex(source, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: Self.maxSide(source, width: width)] as CFDictionary) else {
+            throw NSError(domain: "Poki", code: 2, userInfo: [NSLocalizedDescriptionKey: "the screenshot is not an image"])
+        }
+        let mainJPEG = try Self.encodeJPEG(mainImage, quality: quality)
+        let thumbJPEG: Data?
+        if let smallImage = Self.downscale(mainImage, width: thumbnailWidth) {
+            thumbJPEG = try? Self.encodeJPEG(smallImage, quality: thumbnailQuality)
+        } else {
+            thumbJPEG = try? jpeg(fromPNG: png, width: thumbnailWidth, quality: thumbnailQuality)
+        }
+        let pair = EncodedPicturePair(jpeg: mainJPEG, thumbnail: thumbJPEG)
+        lock.withLock {
+            lastEncoded = (png, width, quality, thumbnailWidth, thumbnailQuality, pair)
+        }
+        return pair
+    }
+
+    /// The same picture with one numbered badge per listed element drawn at its frame (see
+    /// `SomBadge`): the badge number is the number the answer's listing gives the element. No cache:
+    /// the same screenshot with a different listing is a different picture.
+    func jpeg(fromPNG png: Data, width: Int, quality: Double, badges: [SomBadge], screen: ScreenSize) throws -> Data {
+        guard png.count >= 16,
+              let source = CGImageSourceCreateWithData(png as CFData, nil),
+              CGImageSourceGetCount(source) > 0,
+              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: Self.maxSide(source, width: width)] as CFDictionary) else {
+            throw NSError(domain: "Poki", code: 2, userInfo: [NSLocalizedDescriptionKey: "the screenshot is not an image"])
+        }
+        let marked = Self.drawBadges(on: image, badges: badges, screen: screen) ?? image
+        return try Self.encodeJPEG(marked, quality: quality)
+    }
+
+    /// The pair with the badges on the main picture only; the thumbnail stays plain (it is for the
+    /// activity picture, not the model).
+    func jpegPair(fromPNG png: Data, width: Int, quality: Double, thumbnailWidth: Int, thumbnailQuality: Double, badges: [SomBadge], screen: ScreenSize) throws -> EncodedPicturePair {
+        guard png.count >= 16,
+              let source = CGImageSourceCreateWithData(png as CFData, nil),
+              CGImageSourceGetCount(source) > 0,
+              let mainImage = CGImageSourceCreateThumbnailAtIndex(source, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: Self.maxSide(source, width: width)] as CFDictionary) else {
+            throw NSError(domain: "Poki", code: 2, userInfo: [NSLocalizedDescriptionKey: "the screenshot is not an image"])
+        }
+        let marked = Self.drawBadges(on: mainImage, badges: badges, screen: screen) ?? mainImage
+        let mainJPEG = try Self.encodeJPEG(marked, quality: quality)
+        let thumbJPEG: Data?
+        if let smallImage = Self.downscale(mainImage, width: thumbnailWidth) {
+            thumbJPEG = try? Self.encodeJPEG(smallImage, quality: thumbnailQuality)
+        } else {
+            thumbJPEG = try? jpeg(fromPNG: png, width: thumbnailWidth, quality: thumbnailQuality)
+        }
+        return EncodedPicturePair(jpeg: mainJPEG, thumbnail: thumbJPEG)
     }
 
     /// One numbered badge per element, drawn on a copy of the screenshot with UIKit's renderer (so
     /// the picture stays upright). The badge sits at the element's top-left corner, its number
     /// readable at the small size the screenshot reaches the model at; a thin outline keeps the
     /// element's own extent visible for a target the badge would cover.
-    private static func drawBadges(on image: CGImage, badges: [PokiCore.SomBadge], screen: PokiCore.ScreenSize) -> CGImage? {
+    private static func drawBadges(on image: CGImage, badges: [SomBadge], screen: ScreenSize) -> CGImage? {
         let w = Double(image.width), h = Double(image.height)
         guard w > 0, h > 0, w >= 200 else { return nil }
         let sx = w / screen.width, sy = h / screen.height
@@ -308,6 +415,28 @@ final class AppCoreHost: CoreHost, @unchecked Sendable {
             }
         }
         return drawn.cgImage
+    }
+
+    private static func encodeJPEG(_ image: CGImage, quality: Double) throws -> Data {
+        let out = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(out, UTType.jpeg.identifier as CFString, 1, nil) else { throw NSError(domain: "Poki", code: 3) }
+        CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)
+        guard CGImageDestinationFinalize(destination) else { throw NSError(domain: "Poki", code: 4) }
+        return out as Data
+    }
+
+    private static func downscale(_ image: CGImage, width: Int) -> CGImage? {
+        let srcW = image.width, srcH = image.height
+        guard srcW > 0, srcH > 0, width > 0 else { return nil }
+        let dstW = min(srcW, width)
+        let dstH = max(1, Int((Double(srcH) * Double(dstW) / Double(srcW)).rounded()))
+        guard let cs = CGColorSpace(name: CGColorSpace.sRGB),
+              let ctx = CGContext(data: nil, width: dstW, height: dstH, bitsPerComponent: 8, bytesPerRow: 0, space: cs, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else {
+            return nil
+        }
+        ctx.interpolationQuality = .medium
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: dstW, height: dstH))
+        return ctx.makeImage()
     }
 
     /// The thumbnail size limit is the longer side; a portrait screenshot `width` wide has a longer

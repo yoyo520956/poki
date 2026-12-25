@@ -10,18 +10,184 @@ Build numbers correspond to the GitHub Actions run number or commit count of the
 
 ## [Unreleased]
 
+## [0.5.7-beta.1] - 2026-12-25
+
+Build 3210. Poki Setup 0.2.12.
+
 ### Added
-- A custom OpenAI-compatible service can send with more than one API key. Poki takes turns with the
-  keys: a key the service turns down carries no more requests until it comes back, and the next key
-  takes the same request, so one resting key never fails the chat. Each key goes only to that
-  service's addresses, stays in the iPhone's keychain, and can be tested on its own.
-- Poki learns what each key really survives a minute: lower on a turned-down answer, one higher every
-  ten quiet ones, kept from the last time. What it learned paces the service's keys together, so a
-  busy minute waits for room instead of being turned down.
-- A custom service can name another saved service as the one that answers when every key of the first
-  is resting: one turn goes out on it, and the next turn is back on the service the owner picked.
-- The log line for a custom service names which keys were tried, how many the service turned down, and
-  how long Poki waited for a key, with every key of the service redacted.
+- Added a read-only release preflight command (`npm run release:preflight`) and automated syncing of verified Poki Setup installers across prerelease channels (#1100, #1101).
+
+### Changed
+- Enforced mandatory tail approvals, isolated approval classifier prompts, and expanded multilingual sensitivity rules covering payment, deletion, send, and call actions (#1187).
+- Aligned ChatGPT voice with Codex V3 with a single retry on missing calls (#1104), and stabilized replayed model request prefixes (#1116).
+- Validated the iOS signing cache across account switches and made `lib_TestingInterop` optional (#1186).
+- Pinned Xcode 27.2 for the in-process Gym scorecard, cached simulator builds, and tightened Gym CI handling for mixed simulator identifiers and privacy replies (#1096, #1098, #1102, #1103, #1109).
+
+### Fixed
+- Prevented implicit app and connector mention popups while typing email addresses, URLs, domains, or paths (#1191).
+- Allowed escape actions to bypass read-only held state so recovery gestures can proceed (#1188).
+- Guarded `scroll_to` against unintended app switches and wired deferred connector sign-in, including handling missing server info and aborted presentation (#1189, #1133, #1143).
+- Preserved UTF-8 boundaries in streamed Claude replies (#1147) and recognized empty text fields showing placeholder text (#1097).
+- Preserved opening dictation after ChatGPT voice startup fails (#1099), renewed shared ChatGPT grants before interactive sign-in (#1067), kept carried voice history on tool-call boundaries (#948), and omitted cancelled model requests from error diagnostics (#1079).
+- Preserved interrupted task state when restoring backups (#808), reported memory import persistence failures before publishing (#929), and rejected invalid continuation picker numbers (#932).
+- Redacted API keys in failed OpenAI response errors (#1142), retried failed pairing backup writes (#1139), preserved embedded zero bytes and closed SQLite handles in Screen History (#1036, #1037), and used configured model overrides for history summaries (#1035).
+- Hardened memory, notes, and skills persistence and undo handling, including app-scoped fact separation, metadata restoration on imports, newer-edit preservation, and retention caps (#956, #980, #986, #988, #994, #997).
+- Improved reliability across Gemini tool call deduplication and stream parsing (#972, #1126, #1127, #1129, #1130), app name/icon handling (#1052, #1118), and release artifact/extension verification (#1051, #1110, #1111, #1112).
+- Handled missing installed app team metadata and required reliable developer image mount evidence in Poki Setup (#1107, #1125). Note: this beta continues to bundle the verified Poki Setup 0.2.12 installers (build 3093).
+
+### Acknowledgments
+- Thanks to @ZhehanZhang (#1067, #1097, #1098, #1099, #1103, #1104, #1107, #1116, #1125, #1147), @ScottH1122 (92 memory, history, voice, release, and CI fixes including #948, #956, #972, #980, #986, #988, #994, #997, #1035, #1036, #1037, #1051, #1052, #1079, #1110, #1111, #1112, #1118, #1126, #1127, #1129, #1130, #1133, #1139, #1142, #1143), and @Dreaminmaster (#808, #929, #932).
+
+## [0.5.6-beta.1] - 2026-12-20
+
+Build 3093. Poki Setup 0.2.12.
+
+### Added
+- Start chatting immediately. To enable phone controls later, connect your iPhone over USB and run `poki-setup prepare-device --bundle-id <bundle-id>` for your existing installation. This leaves the app and its signature unchanged.
+- Send text or screenshots from Shortcuts to Screen History after you turn it on. Poki reads screenshot text on your iPhone and discards the image. App filters, lock state, and active phone tasks limit when a sample can be saved.
+
+### Changed
+- Use GPT-Live 1.2 by default for OpenAI voice while keeping existing GPT-Live 1.1 and Mini selections.
+- Resolve installed app names on the iPhone when available and use Poki Setup's verified name cache as a fallback. A cache entry alone does not authorize an app launch.
+- Match explanations for computer preparation, model choices, and proxy options to the system footnote size.
+
+### Fixed
+- Keep background Live voice open long enough for Poki to answer the first utterance.
+- Prevent the Home screen and chat transcript from overlapping when opening or returning from a conversation.
+- Keep Standard Voice open for a follow-up after a phone task, and preserve saved shortcuts that use the older voice action.
+- Stop renewal before changing signing credentials when Poki Setup cannot identify a single matching installation or signing team.
+
+### Acknowledgments
+- Thanks to @ZhehanZhang for the chat, USB preparation, Screen History, and voice improvements in #1062.
+
+## [0.5.5] - 2026-12-18
+
+Build 3047. Poki Setup 0.2.11.
+
+### Added
+- Added Fast Voice mode in **Settings > Voice Interaction**. You can switch between real-time transcribe-and-act execution and Standard Voice back-and-forth conversation, with grouped mode, transcription, and model settings.
+- Added three streaming transcription providers for Fast Voice: Soniox (with installed app name hotwords), Alibaba Cloud Bailian, and On-Device Dictation with no API key required.
+- Added live captions while Poki is open in Fast Voice, continuous multi-command listening in one session, and mid-task voice barge-in that cancels queued actions not yet sent to your iPhone without ending the voice session.
+- Added local instant handling for exact app opens and iOS version questions without a model round-trip.
+- Added an AltStore Classic source preview workflow for published Beta releases.
+
+### Changed
+- Fast Voice pre-warms automation on microphone start, streams same-screen actions concurrently, recognizes native keyboard layout and Send keys directly, and dispatches model actions without extra Poki risk blocks or redundant post-action rechecks. System and third-party app authorization prompts remain unchanged.
+- Fast Voice no longer stops at a 15-turn limit while a continuous task makes progress. Counted and finite scroll requests stop on target or when the feed stops moving.
+- Deferred Keychain vault sync, system app icon lookups, 3D bear preload, and foreground maintenance until after the first frame so Poki launches faster and keeps Home smooth at 120Hz.
+- Attached a run-loop source to off-main-thread XCTest waits so requests wake as soon as answers arrive instead of sleeping for 100 ms per call.
+- Reduced model and screenshot latency for GPT-6.1 Terra and fast non-reasoning OpenAI models by disabling unnecessary reasoning, reusing session prompt cache keys, using `auto` image detail with 1:1 coordinate fidelity, passing upright full-viewport JPEGs through without re-encoding, and sorting OpenRouter Fast Voice routes by latency.
+- Reduced idle battery use by releasing local background services and deferring socket checks in local-only standby, sleeping Screen History until an event arrives while held, and supporting mounted-only in-process startup.
+- Unified the Poki Voice entry across Control Center, the Action Button, and Siri greetings, and updated computer install verification so Poki Setup no longer waits for phone automation before confirming an install.
+- Pinned stable Xcode and official iOS SDK verification for external release builds.
+
+### Fixed
+- Aligned screenshots, viewport crops, and touch coordinates with the foreground app's actual portrait or landscape orientation, and rejected stale captures from a prior rotation.
+- Waited for two matching screenshots 0.1 s apart before ending settle pauses or sending follow-up taps so alerts and screen transitions do not swallow touches.
+- Tapped SwiftUI Toggle rows and stretched UISwitch controls where the switch is drawn rather than the row center, constrained picker wheel gestures to the target column, protected taps from Dynamic Island and bottom safe-area clipping, and recovered stalled accessibility reads with a bounded snapshot.
+- Preserved cursor position and text selection when a draft updates (#954), stopped lagged SwiftUI re-renders from rewinding committed Chinese during Pinyin composition, and prevented uncommitted Pinyin text from being sent.
+- Captured opening speech before Soniox connects and during direct app launches, split back-to-back Soniox commands cleanly across turn boundaries, yielded the microphone to external media without cancelling active tasks, rebuilt silent foreground capture once without reconnecting, stopped Fast Voice when a requested app is not in the foreground, and guided first-time background voice authorization back to Poki.
+- Fixed conversation titles overlapping the header boundary, resolved shared app-group storage cleanly after third-party re-signing, clarified path syntax when text taps are refused, and preserved active voice tasks when switching voice modes.
+
+### Acknowledgments
+- Thanks to @ZhehanZhang for preserving composer selection across draft updates (#954) and for 17 commits covering XCTest wakeup latency, still-frame settle checks, switch tap accuracy, local app opens, idle battery savings, third-party re-signing storage, setup verification, and release previews.
+
+## [0.5.5-beta.1] - 2026-12-18
+
+Build 3047. Poki Setup 0.2.11.
+
+### Added
+- Added Fast Voice mode in **Settings > Voice Interaction**. You can switch between real-time transcribe-and-act execution and Standard Voice back-and-forth conversation, with grouped mode, transcription, and model settings.
+- Added three streaming transcription providers for Fast Voice: Soniox (with installed app name hotwords), Alibaba Cloud Bailian, and On-Device Dictation with no API key required.
+- Added live captions while Poki is open in Fast Voice, continuous multi-command listening in one session, and mid-task voice barge-in that cancels queued actions not yet sent to your iPhone without ending the voice session.
+- Added local instant handling for exact app opens and iOS version questions without a model round-trip.
+- Added an AltStore Classic source preview workflow for published Beta releases.
+
+### Changed
+- Fast Voice pre-warms automation on microphone start, streams same-screen actions concurrently, recognizes native keyboard layout and Send keys directly, and dispatches model actions without extra Poki risk blocks or redundant post-action rechecks. System and third-party app authorization prompts remain unchanged.
+- Fast Voice no longer stops at a 15-turn limit while a continuous task makes progress. Counted and finite scroll requests stop on target or when the feed stops moving.
+- Deferred Keychain vault sync, system app icon lookups, 3D bear preload, and foreground maintenance until after the first frame so Poki launches faster and keeps Home smooth at 120Hz.
+- Attached a run-loop source to off-main-thread XCTest waits so requests wake as soon as answers arrive instead of sleeping for 100 ms per call.
+- Reduced model and screenshot latency for GPT-6.1 Terra and fast non-reasoning OpenAI models by disabling unnecessary reasoning, reusing session prompt cache keys, using `auto` image detail with 1:1 coordinate fidelity, passing upright full-viewport JPEGs through without re-encoding, and sorting OpenRouter Fast Voice routes by latency.
+- Reduced idle battery use by releasing local background services and deferring socket checks in local-only standby, sleeping Screen History until an event arrives while held, and supporting mounted-only in-process startup.
+- Unified the Poki Voice entry across Control Center, the Action Button, and Siri greetings, and updated computer install verification so Poki Setup no longer waits for phone automation before confirming an install.
+- Pinned stable Xcode and official iOS SDK verification for external release builds.
+
+### Fixed
+- Aligned screenshots, viewport crops, and touch coordinates with the foreground app's actual portrait or landscape orientation, and rejected stale captures from a prior rotation.
+- Waited for two matching screenshots 0.1 s apart before ending settle pauses or sending follow-up taps so alerts and screen transitions do not swallow touches.
+- Tapped SwiftUI Toggle rows and stretched UISwitch controls where the switch is drawn rather than the row center, constrained picker wheel gestures to the target column, protected taps from Dynamic Island and bottom safe-area clipping, and recovered stalled accessibility reads with a bounded snapshot.
+- Preserved cursor position and text selection when a draft updates (#954), stopped lagged SwiftUI re-renders from rewinding committed Chinese during Pinyin composition, and prevented uncommitted Pinyin text from being sent.
+- Captured opening speech before Soniox connects and during direct app launches, split back-to-back Soniox commands cleanly across turn boundaries, yielded the microphone to external media without cancelling active tasks, rebuilt silent foreground capture once without reconnecting, stopped Fast Voice when a requested app is not in the foreground, and guided first-time background voice authorization back to Poki.
+- Fixed conversation titles overlapping the header boundary, resolved shared app-group storage cleanly after third-party re-signing, clarified path syntax when text taps are refused, and preserved active voice tasks when switching voice modes.
+
+### Acknowledgments
+- Thanks to @ZhehanZhang for preserving composer selection across draft updates (#954) and for 17 commits covering XCTest wakeup latency, still-frame settle checks, switch tap accuracy, local app opens, idle battery savings, third-party re-signing storage, setup verification, and release previews.
+
+## [0.5.4-beta.1] - 2026-12-09
+
+Build 3043. Poki Setup 0.2.11.
+
+### Added
+- Gemini Live voice support with 8 voices (Kore, Puck, Charon, Fenrir, Aoede, Leda, Zephyr, Orus) and a dual-layer voice executor that isolates conversation from device actions (#940).
+- Added `Gemini 4 Hydrogen` and `Gemini 4 Carbon` to the Gemini model lineup, defaulting Gemini voice execution to `Gemini 4 Hydrogen` with minimal thinking (#940).
+- Opt-in passcode-backed Automatic Unlock in **Settings > Automatic Unlock**, unlocking your iPhone before running a task and stopping immediately when cancelled (#940).
+
+### Changed
+- Reduced phone control framework overhead by 68x to 365x in 5-round Release `-O` benchmarks (13 scenarios, 0 errors) via direct in-process transport, faster JSON/XML/layout parsing (`PKEscape` 11.6x faster, 13.741 ms to 1.183 ms), event-driven gate wakeups, adaptive settle timing, and persistent relay connections: single tap without screenshot `474.44 ms -> 1.30 ms` (365.2x), single tap with screenshot `472.56 ms -> 5.30 ms` (89.2x), text input `268.42 ms -> 5.38 ms` (49.9x), 10-step consecutive chain `4,696.99 ms -> 49.36 ms` (95.2x), 10-step simulated iOS IPC chain `5,226.87 ms -> 883.33 ms` (5.92x), 1,200-element screen read `12.04 ms -> 3.51 ms` (3.44x), user CPU -48.2%, and peak RSS -10.5% (#940).
+- Improved relay and transport latency: Rust client pooling cuts local loopback P50 `4.00 ms -> 1.65 ms` (2.42x) with new TCP connections `180 -> 0`; Cloudflare Relay 500 KB requests drop `45.99 ms -> 29.97 ms` (1.53x) with attachment deserializations `154 -> 0` (#940).
+- Resolved 8 iOS UI performance hotspots: replaced 24 to 48 live refractive glass marquee pills with pre-rasterized pills (0 live glass passes), detached draft tracking from `ChatView` (0 full transcript rebuilds and 0 Keychain IPC lookups per keystroke), added negative app icon caching with 16x16 pixel comparison, moved `handoffTimer` (2 s to 10 s when paired), `SettingsVault`, and `ActionLog` (up to 5,500 lines) onto serial background queues, throttled voice transcript saves to 450 ms, changed Markdown cache eviction from clearing all 300 entries to evicting the oldest 50, capped skill line ticks (`120 fps -> 30 fps`), eliminated double-rendering on the 3D bear (`20 fps` calm idle), and rasterized `TalkEdgeGlow` at 1/4 resolution (93.75% fewer shaded pixels, `3 -> 2` blur layers) (#940).
+- Cut multi-step voice image context by 96% from up to 7 full-resolution frames (~7,840 visual tokens) to 1 low-resolution frame (~280 visual tokens), short-circuited unambiguous single-step commands to skip 2.8 to 5.5 s post-action summary stalls, added silent long-task progress sync, and switched voice capture to mono microphone input (#940).
+- Switched 10 dense-list apps (WeChat, Xiaohongshu, Taobao, Douyin, Pinduoduo, JD, Meituan, Bilibili, Weibo, Alipay) and post-launch first reads to a 300-child lightweight accessibility tree (~411 ms reads instead of 7+ s full-tree locks and 81.3 s turns), tightened full-tree hard timeouts to 2.0 s, and reused changed trees during heavy-app settle (`GET /source` `3 -> 1`, `GET /screenshot` `2 -> 1`, step test latency `789 ms -> 370 to 500 ms`) with 450 to 600 ms busy-lock backoff (#940).
+
+### Fixed
+- Preserved prior voice context on `cancel()` and retained valid screen evidence across out-of-bounds tap errors, eliminating repeated false `Call look` rejections (#940).
+- Complete instructions beginning with continuation phrases (such as `"continue: ..."`) now run directly instead of asking for unnecessary clarification (#940).
+- Removed 9,714 net lines (+7,082 / -16,796) of obsolete scripts, unreachable pre-0.5 views, and duplicated routing, pairing settings, and test scaffolding without dropping functionality or test coverage (#940).
+
+## [0.5.3] - 2026-12-07
+
+Build 2994. Poki Setup 0.2.11.
+
+### Added
+- Dress Poki in ten new outfits (13 to 22), mixing hats, clothes, and custom colors in the wardrobe.
+- Pair your Mac from Settings on your iPhone using a QR code or manual entry to find files in authorized folders on the same local network, save received images to Photos, and share documents via the iOS share sheet (#866, #867).
+
+### Changed
+- Voice starts recording immediately on tap, matches your spoken language in realtime transcription with automatic replies, supports mid-speech revisions and safe preparation while listening, and confirms screenshot delivery before reporting completion (#862).
+- Long conversations scroll smoothly and stay centered on the newest message. Background notification updates now run off the main thread so menus and follow-up replies stay responsive (#843, #845).
+- Ask Poki to read long lists page by page with scroll overlap, or stop a counted scroll with "就停". Thanks to @ScottH1122 (#869).
+- Shortened model names in chat and settings, refreshed icons for remapped apps, honored Gemini `Retry-After` limits, hid Live Activities during screen capture, smoothed interrupted hat fades, and improved contrast on the What's New Continue button. Thanks to @ScottH1122 (#416, #887, #890, #892, #893).
+
+### Fixed
+- Outfits 13 to 22 keep Poki's paws visible while resting, stretching, or waving, with sleeves following both arms without shoulder gaps.
+- During a voice call, the Dynamic Island returns to the active voice state after a task without flashing a finished card, and waits while speech is still being transcribed.
+- Screen reading now parses combined labels with spaces or Chinese separators (such as `最大容量 96%`) while keeping punctuation in field values, and safely ignores out-of-range JSON integers.
+- Fixed a Windows stack-overflow crash when opening Poki Setup or starting an installation. Thanks to @ZhehanZhang (#861, fixes #853, #871).
+- Memory edits preserve concurrent changes, failed conversation saves retry only the affected thread, colons in messages no longer trigger history scrolling, dictation button preferences survive restore, and duplicate recent app IDs no longer break `@` app mentions. Thanks to @Dreaminmaster (#768) and @ScottH1122 (#770, #814, #818).
+- Startup stops local checks once answered, stalled connectors flush queued messages on deadline, and Background Hold, diagnostics views, exported debug archives, and deferred Live Activities release state cleanly. Cellular hold checks now require three consecutive clean rounds, stale app inventories mark unknown apps as unverified, local phone sessions refresh cached RSD addresses with shared dial deadlines, and string catalogs guard against duplicate keys. Thanks to @ScottH1122 (#847, #849, #850, #854, #855, #856, #857), @logicrw (#792), @GGVidal (#753), and #864.
+
+## [0.5.3-beta.1] - 2026-12-07
+
+Build 2994. Poki Setup 0.2.11.
+
+### Added
+- Dress Poki in ten new outfits (13 to 22), mixing hats, clothes, and custom colors in the wardrobe.
+- Pair your Mac from Settings on your iPhone using a QR code or manual entry to find files in authorized folders on the same local network, save received images to Photos, and share documents via the iOS share sheet (#866, #867).
+
+### Changed
+- Voice starts recording immediately on tap, matches your spoken language in realtime transcription with automatic replies, supports mid-speech revisions and safe preparation while listening, and confirms screenshot delivery before reporting completion (#862).
+- Long conversations scroll smoothly and stay centered on the newest message. Background notification updates now run off the main thread so menus and follow-up replies stay responsive (#843, #845).
+- Ask Poki to read long lists page by page with scroll overlap, or stop a counted scroll with "就停". Thanks to @ScottH1122 (#869).
+- Shortened model names in chat and settings, refreshed icons for remapped apps, honored Gemini `Retry-After` limits, hid Live Activities during screen capture, smoothed interrupted hat fades, and improved contrast on the What's New Continue button. Thanks to @ScottH1122 (#416, #887, #890, #892, #893).
+
+### Fixed
+- Outfits 13 to 22 keep Poki's paws visible while resting, stretching, or waving, with sleeves following both arms without shoulder gaps.
+- During a voice call, the Dynamic Island returns to the active voice state after a task without flashing a finished card, and waits while speech is still being transcribed.
+- Screen reading now parses combined labels with spaces or Chinese separators (such as `最大容量 96%`) while keeping punctuation in field values, and safely ignores out-of-range JSON integers.
+- Fixed a Windows stack-overflow crash when opening Poki Setup or starting an installation. Thanks to @ZhehanZhang (#861, fixes #853, #871).
+- Memory edits preserve concurrent changes, failed conversation saves retry only the affected thread, colons in messages no longer trigger history scrolling, dictation button preferences survive restore, and duplicate recent app IDs no longer break `@` app mentions. Thanks to @Dreaminmaster (#768) and @ScottH1122 (#770, #814, #818).
+- Startup stops local checks once answered, stalled connectors flush queued messages on deadline, and Background Hold, diagnostics views, exported debug archives, and deferred Live Activities release state cleanly. Cellular hold checks now require three consecutive clean rounds, stale app inventories mark unknown apps as unverified, local phone sessions refresh cached RSD addresses with shared dial deadlines, and string catalogs guard against duplicate keys. Thanks to @ScottH1122 (#847, #849, #850, #854, #855, #856, #857), @logicrw (#792), @GGVidal (#753), and #864.
 
 ## [0.5.2] - 2026-11-29
 

@@ -28,12 +28,14 @@ struct ModelSettingsView: View {
         .listSectionSpacing(16)
         .navigationTitle(AppLocalization.text("Models"))
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(isPresented: $enteringVoiceKey) { KeyEntry(provider: .openai).outsideStartFlow().liftModal() }
-        .navigationDestination(isPresented: $showingLiveVoice) { ModelTickList(use: .voice, provider: .account(.openai)) }
+        .sheet(isPresented: $enteringVoiceKey) { KeyEntry(provider: .openai).outsideStartFlow() }
+        .navigationDestination(isPresented: $showingLiveVoice) {
+            ModelTickList(use: .voice, provider: .account(ModelKeys.hasKey(.gemini) && !ModelKeys.hasKey(.openai) ? .gemini : .openai))
+        }
         .task {
             guard opensVoiceKey, !openedForVoice else { return }
             openedForVoice = true
-            if !ModelKeys.hasKey(.openai) { enteringVoiceKey = true } else if VoiceDirect.account == nil { showingLiveVoice = true }
+            if !ModelKeys.hasKey(.openai) && !ModelKeys.hasKey(.gemini) { enteringVoiceKey = true } else if VoiceDirect.account == nil { showingLiveVoice = true }
         }
     }
 }
@@ -51,7 +53,7 @@ struct ModelSettingsSections: View {
             }
         } header: {
             Group {
-                Text("使用中").textCase(nil)
+                Text("In Use").textCase(nil)
             }
             .settingsHeader()
         } footer: {
@@ -82,11 +84,11 @@ struct ModelSettingsSections: View {
             // The sheet and the redraw hang on this one row: on the sections they would repeat per row.
             Button("Add Provider", systemImage: "plus") { adding = true }
                 .accessibilityIdentifier("models.provider.add")
-                .sheet(isPresented: $adding) { AddAccount().outsideStartFlow().liftModal() }
+                .sheet(isPresented: $adding) { AddAccount().outsideStartFlow() }
                 .onReceive(NotificationCenter.default.publisher(for: ModelKeys.changed)) { _ in version = ModelKeys.saved }
         } header: {
             Group {
-                Text("提供商").textCase(nil)
+                Text("Providers").textCase(nil)
             }
             .settingsHeader()
         } footer: {
@@ -113,7 +115,7 @@ enum ModelAccounts {
     }
 
     static func canChat(_ provider: ModelProvider) -> Bool { provider.wired }
-    static func canTalkLive(_ provider: ModelProvider) -> Bool { provider == .chatgpt || provider == .openai || provider == .custom }
+    static func canTalkLive(_ provider: ModelProvider) -> Bool { provider == .chatgpt || provider == .openai || provider == .gemini || provider == .custom }
 
     enum ChatGPTVoiceStatus {
         case signInAgain, off, active
@@ -128,8 +130,21 @@ enum ModelAccounts {
     }
 
     static func chatGPTVoiceStatus(storage: PokiStorage = .live) -> ChatGPTVoiceStatus {
-        guard CodexAccount.hasStoredCredential(service: storage.codexService, home: storage.codexHome) else { return .signInAgain }
-        return ModelKeys.selectedProvider(in: storage) == .chatgpt ? .active : .off
+        guard CodexAccount.hasStoredCredential(service: storage.codexService, home: storage.codexHome) else {
+            return ModelKeys.selectedProvider(in: storage) == .chatgpt || VoiceDirect.routePreference(in: storage) == .chatgpt
+                ? .signInAgain : .off
+        }
+        switch VoiceDirect.routePreference(in: storage) {
+        case .chatgpt:
+            return .active
+        case .direct:
+            if VoiceDirect.apiKey(in: storage) != nil { return .off }
+            return ModelKeys.selectedProvider(in: storage) == .chatgpt ? .active : .off
+        case .off:
+            return .off
+        case .automatic:
+            return ModelKeys.selectedProvider(in: storage) == .chatgpt ? .active : .off
+        }
     }
 
     static func method(_ provider: ModelProvider) -> String {
@@ -150,7 +165,7 @@ private struct AccountRow: View {
             ProviderTile(provider: provider)
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: name)
-                Text(verbatim: usage).font(.allo(.footnote)).foregroundStyle(Color(.secondaryLabel))
+                Text(verbatim: usage).settingsFooter()
             }
         }
     }
@@ -225,14 +240,14 @@ private struct AccountDetail: View {
                         LabeledContent {
                             Text(verbatim: ChatGPTLiveVoiceFeature.statusText(activeLabel: VoiceCatalog.voice(for: .chatgpt).displayName))
                         } label: {
-                            SettingsLabel("实时语音", systemImage: "waveform")
+                            SettingsLabel("Live Voice", systemImage: "waveform")
                         }
                     }
                     .accessibilityIdentifier("provider.chatgpt.liveVoice")
                 }
             } header: {
                 Group {
-                    Text("将此提供商用于")
+                    Text("Use This Provider For")
                 }
                 .settingsHeader()
             } footer: {
@@ -241,8 +256,8 @@ private struct AccountDetail: View {
                         Text("Poki keeps this key; chatting with \(provider.name) comes in an update.")
                     } else if provider == .chatgpt {
                         Text("Poki uses this ChatGPT sign-in for both text chat and live voice.")
-                    } else if provider != .openai {
-                        Text("Live voice runs on a Realtime API, which an OpenAI API key or a custom endpoint can open.")
+                    } else if !ModelAccounts.canTalkLive(provider) {
+                        Text("Live voice runs on OpenAI, Gemini, ChatGPT, or a custom endpoint with the Realtime API.")
                     }
                 }
                 .settingsFooter()
@@ -279,8 +294,8 @@ private struct AccountDetail: View {
         .navigationTitle(Text(verbatim: provider.name))
         .navigationBarTitleDisplayMode(.inline)
         .onReceive(NotificationCenter.default.publisher(for: ModelKeys.changed)) { _ in version = ModelKeys.saved }
-        .sheet(isPresented: $editing, onDismiss: { version = ModelKeys.saved }) { KeyEntry(provider: provider).outsideStartFlow().liftModal() }
-        .sheet(isPresented: $signingIn, onDismiss: { version = ModelKeys.saved }) { ChatGPTSignIn().outsideStartFlow().liftModal() }
+        .sheet(isPresented: $editing, onDismiss: { version = ModelKeys.saved }) { KeyEntry(provider: provider).outsideStartFlow() }
+        .sheet(isPresented: $signingIn, onDismiss: { version = ModelKeys.saved }) { ChatGPTSignIn().outsideStartFlow() }
         .alert("Could not sign out of ChatGPT. Try again.", isPresented: $signOutFailed) {
             Button("OK", role: .cancel) {}
         }
@@ -309,14 +324,14 @@ struct ChatGPTLiveVoiceFeature: View {
     var body: some View {
         Form {
             Section {
-                LabeledContent("状态", value: Self.statusText())
+                LabeledContent("Status", value: Self.statusText())
                 NavigationLink {
                     LiveVoicePickerView(route: .chatgpt)
                 } label: {
                     LabeledContent {
                         Text(verbatim: VoiceCatalog.voice(for: .chatgpt).displayName)
                     } label: {
-                        Text("音色")
+                        Text("Speaking Voice")
                     }
                 }
                 .accessibilityIdentifier("chatgptLiveVoice.voicePicker")
@@ -410,7 +425,7 @@ struct AddAccount: View {
                                 ProviderTile(provider: provider)
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(verbatim: provider.name).foregroundStyle(Color(.label))
-                                    Text(capabilities(provider)).font(.allo(.footnote)).foregroundStyle(Color(.secondaryLabel))
+                                    Text(Self.capabilities(provider)).font(.allo(.footnote)).foregroundStyle(Color(.secondaryLabel))
                                 }
                                 Spacer()
                                 // Custom endpoints can be added again and again.
@@ -420,7 +435,7 @@ struct AddAccount: View {
                     }
                 } footer: {
                     Group {
-                        Text("Chat and decisions work with every provider. Voice needs ChatGPT, an OpenAI API key or a custom endpoint with the Realtime API. Add as many custom endpoints as you like. Local is always there.")
+                        Text("Chat works with every provider. Decisions work with the built-in providers. Voice works with ChatGPT, OpenAI, Gemini, or a custom endpoint with the Realtime API. Add as many custom endpoints as you like. Local is always there.")
                     }
                     .settingsFooter()
                 }
@@ -429,15 +444,15 @@ struct AddAccount: View {
             .navigationTitle(AppLocalization.text("Add Provider"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
-            .sheet(item: $editing, onDismiss: { if editing == nil { dismiss() } }) { provider in KeyEntry(provider: provider).outsideStartFlow().liftModal() }
-            .sheet(isPresented: $signingIn, onDismiss: { if ChatGPTAccount.signedIn { dismiss() } }) { ChatGPTSignIn().outsideStartFlow().liftModal() }
-            .sheet(isPresented: $addingCustom, onDismiss: { if addedCustom { dismiss() } }) { CustomProviderEditor(id: nil) { addedCustom = true }.outsideStartFlow().liftModal() }
+            .sheet(item: $editing, onDismiss: { if editing == nil { dismiss() } }) { provider in KeyEntry(provider: provider).outsideStartFlow() }
+            .sheet(isPresented: $signingIn, onDismiss: { if ChatGPTAccount.signedIn { dismiss() } }) { ChatGPTSignIn().outsideStartFlow() }
+            .sheet(isPresented: $addingCustom, onDismiss: { if addedCustom { dismiss() } }) { CustomProviderEditor(id: nil) { addedCustom = true }.outsideStartFlow() }
         }
     }
 
-    /// What a provider can be used for: chat and decisions on every wired one, voice where it has a
-    /// Realtime API.
-    private func capabilities(_ provider: ModelProvider) -> String {
+    /// Match the picker and executor: custom endpoints cannot run decisions.
+    static func capabilities(_ provider: ModelProvider) -> String {
+        if provider == .custom { return AppLocalization.text(LocalizedStringResource("Chat and voice")) }
         if ModelAccounts.canTalkLive(provider) { return AppLocalization.text(LocalizedStringResource("Chat, voice and decisions")) }
         if ModelAccounts.canChat(provider) { return AppLocalization.text(LocalizedStringResource("Chat and decisions")) }
         return AppLocalization.text(LocalizedStringResource("Coming in an update"))
@@ -558,7 +573,6 @@ struct KeyEntry: View {
             }
             .sheet(isPresented: $discovery.presenting) {
                 CustomModelPicker(models: discovery.models, selection: $modelID)
-                    .liftModal()
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(saved ? "Done" : "Cancel") { dismiss() } }
@@ -636,6 +650,7 @@ struct KeyEntry: View {
                 ModelKeys.selectedProvider = provider
                 if let first = ModelCatalog.available(provider).first { ModelKeys.selectedModel = first.id }
                 if provider == .openai, VoiceDirect.account == nil { VoiceDirect.set(.openai, on: true) }
+                if provider == .gemini, VoiceDirect.account == nil, VoiceBridge.saved == nil { VoiceDirect.set(.gemini, on: true) }
                 Task { _ = try? await ModelCatalog.refresh(provider) }
             }
             key = ""
@@ -667,7 +682,7 @@ struct CustomModelPicker: View {
                     Text("No chat models were returned. You can enter a model ID manually.")
                         .foregroundStyle(.secondary)
                 } else if matches.isEmpty {
-                    Text("没有匹配的模型。").foregroundStyle(.secondary)
+                    Text("No matching models.").foregroundStyle(.secondary)
                 } else {
                     ForEach(matches, id: \.self) { model in
                         Button {

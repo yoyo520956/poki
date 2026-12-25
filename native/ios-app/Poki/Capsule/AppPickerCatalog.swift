@@ -127,7 +127,7 @@ struct AppPickerIndexTarget: Identifiable, Equatable {
 
 /// Persists recently selected app bundle IDs so `+` quick picks and B1 "Recent" adapt over time.
 final class RecentAppsStore {
-    static let shared = RecentAppsStore()
+    static let shared = RecentAppsStore(defaults: RecentAppPreferences.defaults)
     static let defaultsKey = "poki.appPicker.recentIDs"
     private let defaults: UserDefaults
     private let maxCount = 12
@@ -322,31 +322,16 @@ enum AppPickerCatalog {
         dynamicApps: [DynamicApps.Entry] = DynamicApps.uniquelyNamedUserApps,
         limit: Int = 20
     ) -> AppMentionState? {
-        guard mentionReady, !adding else { return nil }
-        let trailing = String(input.reversed().prefix { !$0.isWhitespace }.reversed())
-        guard !trailing.isEmpty else { return nil }
-
-        let trigger: (length: Int, query: String, explicit: Bool)? = {
-            if let atIndex = trailing.lastIndex(of: "@") {
-                if atIndex > trailing.startIndex {
-                    let before = trailing[trailing.index(before: atIndex)]
-                    // Avoid triggering inside email addresses such as `user@me`.
-                    if before.isASCII && (before.isLetter || before.isNumber) {
-                        return nil
-                    }
-                }
-                let slice = trailing[atIndex...]
-                return (slice.count, String(slice.dropFirst()), true)
-            }
-            guard trailing.count >= 3 else { return nil }
-            return (trailing.count, trailing, false)
-        }()
-
-        guard let trigger else { return nil }
+        guard mentionReady, !adding, !input.isEmpty else { return nil }
+        guard let parsed = MentionLexicon.trigger(in: input, caret: input.endIndex) else { return nil }
+        let trigger = (length: input[parsed.range].count, query: parsed.text, explicit: parsed.explicit)
         let lower = trigger.query.lowercased()
         let entries = allEntries(language: language, dynamicApps: dynamicApps)
+        // Imported or older preferences can contain the same app more than once.
+        // The first occurrence is the most recent; duplicate IDs must not trap while typing.
         let recentRank = Dictionary(
-            uniqueKeysWithValues: recentIDs.enumerated().map { ($0.element.lowercased(), $0.offset) }
+            recentIDs.enumerated().map { ($0.element.lowercased(), $0.offset) },
+            uniquingKeysWith: min
         )
 
         if trigger.explicit, lower.isEmpty {

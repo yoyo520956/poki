@@ -4,12 +4,24 @@ import XCTest
 
 @MainActor
 final class AppPickerTests: XCTestCase {
-    func testQuickAndRecentAppsFollowRecentOrderWithLanguageDefaults() {
-        let suiteName = "AppPickerTests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+    func testMentionRankingToleratesDuplicateStoredRecentIDs() throws {
+        let env = try IsolatedDefaultsSuite(prefix: "AppPickerTests")
+        defer { env.tearDown() }
+        env.defaults.set(["com.example.second", "com.example.first", "COM.EXAMPLE.SECOND"],
+                         forKey: RecentAppsStore.defaultsKey)
+        let state = try XCTUnwrap(AppPickerCatalog.mentionState(
+            input: "@PokiFixture", mentionReady: true, adding: false,
+            recentIDs: RecentAppsStore(defaults: env.defaults).recentIDs, language: .english,
+            dynamicApps: [DynamicApps.Entry(id: "com.example.first", name: "PokiFixture Alpha", user: true),
+                          DynamicApps.Entry(id: "com.example.second", name: "PokiFixture Beta", user: true)]))
+        XCTAssertEqual(state.matches.map(\.id), ["com.example.second", "com.example.first"])
+    }
 
-        let store = RecentAppsStore(defaults: defaults)
+    func testQuickAndRecentAppsFollowRecentOrderWithLanguageDefaults() throws {
+        let env = try IsolatedDefaultsSuite(prefix: "AppPickerTests")
+        defer { env.tearDown() }
+
+        let store = RecentAppsStore(defaults: env.defaults)
         let defaultQuickZh = AppPickerCatalog.quickApps(limit: 3, recentIDs: store.recentIDs, language: .simplifiedChinese, dynamicApps: [])
         XCTAssertEqual(defaultQuickZh.map(\.id), ["com.tencent.xin", "com.meituan.itakeaway", "com.xingin.discover"])
 
@@ -94,6 +106,13 @@ final class AppPickerTests: XCTestCase {
         XCTAssertEqual(inlineChinese?.triggerLength, 2)
         XCTAssertEqual(inlineChinese?.query, "m")
         XCTAssertNil(AppPickerCatalog.mentionState(input: "user@m", mentionReady: true, adding: false, language: .simplifiedChinese, dynamicApps: []))
+        for address in ["user@example.com", "foo.bar@trip.com", "hello@wecom.cn", "https://example.com", "www.trip.com/hotels", "example.org", "sub.domain.io"] {
+            XCTAssertNil(AppPickerCatalog.mentionState(input: address, mentionReady: true, adding: false, language: .simplifiedChinese, dynamicApps: []), address)
+        }
+        let commaSeparated = AppPickerCatalog.mentionState(input: "user@example.com,weco", mentionReady: true, adding: false, language: .simplifiedChinese, dynamicApps: [])
+        XCTAssertEqual(commaSeparated?.isExplicit, false)
+        XCTAssertEqual(commaSeparated?.query, "weco")
+        XCTAssertTrue(commaSeparated?.matches.contains { $0.id == "com.tencent.ww" } ?? false)
 
         // Explicit `@xyz` keeps compact empty state instead of disappearing.
         let emptyAt = AppPickerCatalog.mentionState(input: "帮我用 @xyz", mentionReady: true, adding: false, language: .simplifiedChinese, dynamicApps: [])

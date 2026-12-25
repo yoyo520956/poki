@@ -8,7 +8,7 @@ struct CustomAccountRow: View {
             ProviderTile(provider: .custom)
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: provider.displayName)
-                Text(verbatim: ProviderUseValue.summary(.custom(provider.id))).font(.allo(.footnote)).foregroundStyle(Color(.secondaryLabel))
+                Text(verbatim: ProviderUseValue.summary(.custom(provider.id))).settingsFooter()
             }
         }
     }
@@ -29,7 +29,7 @@ struct CustomProviderDetail: View {
                     LabeledContent("Type", value: ModelProvider.custom.name)
                     LabeledContent("Connection", value: ModelAccounts.method(.custom))
                     LabeledContent("Key", value: CustomProviders.key(id) == nil ? AppLocalization.text(LocalizedStringResource("None")) : AppLocalization.text(LocalizedStringResource("Saved")))
-                    Button("编辑地址和 Key") { editing = true }
+                    Button("Edit Address and Key") { editing = true }
                 }
 
                 Section {
@@ -40,45 +40,34 @@ struct CustomProviderDetail: View {
                         }
                         .accessibilityElement(children: .combine)
                     }
-                    Picker("推理", selection: Binding(get: { provider.reasoning }, set: { value in
+                    Picker("Reasoning", selection: Binding(get: { provider.reasoning }, set: { value in
                         var changed = provider
                         changed.reasoning = value
                         CustomProviders.upsert(changed)
                     })) {
-                        Text("自动").tag(Bool?.none)
+                        Text("Automatic").tag(Bool?.none)
                         Text("On").tag(Bool?.some(true))
                         Text("Off").tag(Bool?.some(false))
                     }
                 } header: {
-                    Group {
-                        Text("地址")
-                    }
-                    .settingsHeader()
+                    Text("Addresses").settingsHeader()
                 } footer: {
-                    Group {
-                        Text(provider.endpoints.count > 1
-                             ? LocalizedStringKey("Poki uses the first address. When it can’t be reached, Poki tries the next ones that speak the same API, in order. Automatic reasoning is on for models Poki knows as reasoning models.")
-                             : LocalizedStringKey("Automatic reasoning is on for models Poki knows as reasoning models, such as GPT-6.1 Sol."))
-                    }
-                    .settingsFooter()
+                    Text(provider.endpoints.count > 1
+                         ? LocalizedStringKey("Poki uses the first address. When it can’t be reached, Poki tries the next ones that speak the same API, in order. Automatic reasoning is on for models Poki knows as reasoning models.")
+                         : LocalizedStringKey("Automatic reasoning is on for models Poki knows as reasoning models, such as GPT-6.1 Sol."))
+                        .settingsFooter()
                 }
 
                 Section {
                     ProviderUseRows(provider: .custom(id))
                 } header: {
-                    Group {
-                        Text("将此提供商用于")
-                    }
-                    .settingsHeader()
+                    Text("Use This Provider For").settingsHeader()
                 } footer: {
-                    Group {
-                        Text("语音需要第一个地址提供 Realtime API。")
-                    }
-                    .settingsFooter()
+                    Text("Voice needs the Realtime API at the first address.").settingsFooter()
                 }
 
                 Section {
-                    Button("删除此供应商", role: .destructive) {
+                    Button("Delete Provider", role: .destructive) {
                         if let pick = QuickFixes.accountPick, pick.provider == .custom, CustomProviders.parse(pick.model)?.provider == id {
                             QuickFixes.pickAccount(.custom, model: nil)
                         }
@@ -99,7 +88,7 @@ struct CustomProviderDetail: View {
         .navigationTitle(Text(verbatim: CustomProviders.provider(id)?.displayName ?? ModelProvider.custom.name))
         .navigationBarTitleDisplayMode(.inline)
         .onReceive(NotificationCenter.default.publisher(for: ModelKeys.changed)) { _ in version = ModelKeys.saved }
-        .sheet(isPresented: $editing, onDismiss: { version = ModelKeys.saved }) { CustomProviderEditor(id: id).outsideStartFlow().liftModal() }
+        .sheet(isPresented: $editing, onDismiss: { version = ModelKeys.saved }) { CustomProviderEditor(id: id).outsideStartFlow() }
     }
 
     /// "Responses", "Automatic, uses Responses", with "Backup" for the addresses after the first.
@@ -134,7 +123,6 @@ struct CustomProviderEditor: View {
     struct Outcome: Equatable {
         var result: ConnectionCheck.Result
         var api: CustomAPIStyle
-        var model: String?
     }
 
     init(id: UUID?, onSave: @escaping () -> Void = {}) {
@@ -150,59 +138,41 @@ struct CustomProviderEditor: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("名称，例如公司网关", text: $draft.name).autocorrectionDisabled()
+                    TextField("Name, such as Company Gateway", text: $draft.name).autocorrectionDisabled()
                 } header: {
-                    Group {
-     Text("名称") 
-                    }
-                    .settingsHeader()
+                    Text("Name").settingsHeader()
                 }
 
                 Section {
                     addressFields($draft.endpoints[0])
                 } header: {
-                    Group {
-                        Text("地址")
-                    }
-                    .settingsHeader()
+                    Text("Address").settingsHeader()
                 } footer: {
-                    Group {
-                        Text("自动：先用 Responses API，地址没有就用 chat completions。")
-                    }
-                    .settingsFooter()
+                    Text("Automatic tries the Responses API first and uses chat completions where the address has none.").settingsFooter()
                 }
 
                 Section {
                     ForEach(Array(draft.endpoints.dropFirst())) { endpoint in addressFields(binding(endpoint.id)) }
                         .onDelete { offsets in draft.endpoints.remove(atOffsets: IndexSet(offsets.map { $0 + 1 })) }
-                    Button("添加备用地址", systemImage: "plus") {
+                    Button("Add Backup Address", systemImage: "plus") {
                         draft.endpoints.append(CustomEndpoint(url: "", api: draft.endpoints.first?.api ?? .automatic))
                     }
                 } header: {
-                    Group {
-                        Text("备用地址")
-                    }
-                    .settingsHeader()
+                    Text("Backup Addresses").settingsHeader()
                 } footer: {
-                    Group {
-                        Text("主地址连不上时，Poki 按顺序试这些。")
-                    }
-                    .settingsFooter()
+                    Text("When the address can’t be reached, Poki tries these in order.").settingsFooter()
                 }
 
                 Section {
                     SecureField(ModelProvider.custom.keyPrompt, text: $key).textInputAutocapitalization(.never).autocorrectionDisabled()
                 } header: {
-                    Group {
-                        Text("\(draft.displayName) 的 Key")
-                    }
-                    .settingsHeader()
+                    Text("\(draft.displayName) key").settingsHeader()
                 } footer: {
                     Group {
                         if !keyHosts.isEmpty, key.isEmpty, !newHosts.isEmpty {
-                            Text("已保存的 Key 只发给保存时对应的地址。要用于新地址请重新输入。")
+                            Text("The saved key is only sent to the addresses it was saved for. Enter it again to use it with the new address.")
                         } else if !keyHosts.isEmpty {
-                            Text("已有一个 Key。输入新的可替换。")
+                            Text("A key is saved. Enter a new one to replace it.")
                         } else {
                             Text(verbatim: ModelProvider.custom.keyHelp)
                         }
@@ -210,7 +180,7 @@ struct CustomProviderEditor: View {
                     .settingsFooter()
                 }
 
-                if failed { Text("钥匙串没存下这个 Key，再试一次。").foregroundStyle(Color(.systemRed)) }
+                if failed { Text("The keychain did not take the key. Try again.").foregroundStyle(Color(.systemRed)) }
 
                 KeyPoolSection(draft: $draft)
 
@@ -232,14 +202,14 @@ struct CustomProviderEditor: View {
                     Group {
                         if !testing, let first = filled.first, let outcome = results[first.id] {
                             VStack(alignment: .leading, spacing: 4) {
-                                resultView(outcome)
+                                ConnectionCheckFeedback(result: outcome.result, api: outcome.api)
                                 ForEach(filled.dropFirst()) { backup in
                                     if let other = results[backup.id] {
                                         Text(verbatim: backup.normalized).lineLimit(1).truncationMode(.middle)
-                                        resultView(other)
+                                        ConnectionCheckFeedback(result: other.result, api: other.api)
                                     }
                                 }
-                                if saved, !outcome.result.passed { Text("已保存。改了再存一次，或保持原样。") }
+                                if saved, !outcome.result.passed { Text("Saved. Change it and save again, or keep it as it is.") }
                             }
                             .accessibilityElement(children: .combine)
                             .accessibilityIdentifier("customEditor.result")
@@ -249,7 +219,7 @@ struct CustomProviderEditor: View {
                 }
 
                 if !keyHosts.isEmpty, CustomProviders.key(draft.id) != nil {
-                    Section { Button("移除 Key", role: .destructive) { CustomProviders.removeKey(draft.id); keyHosts = [] } }
+                    Section { Button("Remove Key", role: .destructive) { CustomProviders.removeKey(draft.id); keyHosts = [] } }
                 }
             }
             .navigationTitle(Text(verbatim: id == nil ? ModelProvider.custom.name : draft.displayName))
@@ -261,7 +231,7 @@ struct CustomProviderEditor: View {
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(saved ? "Done" : "Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("保存", action: save).disabled(!canSave || testing) }
+                ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).disabled(!canSave || testing) }
             }
         }
     }
@@ -279,19 +249,6 @@ struct CustomProviderEditor: View {
             ForEach(CustomAPIStyle.allCases) { Text(verbatim: $0.name).tag($0) }
         }
         .pickerStyle(.menu)
-    }
-
-    @ViewBuilder private func resultView(_ outcome: Outcome) -> some View {
-        Label {
-            Text(outcome.result.words)
-        } icon: {
-            Image(systemName: outcome.result.passed ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-        }
-        .foregroundStyle(outcome.result.passed ? Color(.systemGreen) : Color(.systemOrange))
-        if outcome.result.passed {
-            Text(verbatim: AppLocalization.text(LocalizedStringResource("Answered in the \(outcome.api.name) API")))
-        }
-        if let detail = outcome.result.detail { Text(verbatim: detail) }
     }
 
     // MARK: Addresses and the key
@@ -323,16 +280,8 @@ struct CustomProviderEditor: View {
 
     // MARK: Testing and saving
 
-    /// The model a test asks: the provider's own, else the first chat model the address lists.
-    private static func testModel(_ provider: CustomProvider, address: String, key: String) async -> String? {
-        let own = provider.model.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !own.isEmpty { return own }
-        return (try? await ModelCatalog.fetchCustom(address: address, key: key.isEmpty ? nil : key))?.first
-    }
-
-    /// Tests every address in turn. Once saved, what Automatic found at each is kept, a model the
-    /// test found becomes the provider's own when it had none, and with `closeIfPassed` the pane
-    /// closes when the first address works.
+    /// Tests every address in turn. Once saved, what Automatic found at each is kept, and with
+    /// `closeIfPassed` the pane closes when the first address works.
     private func test(closeIfPassed: Bool) {
         connectionTest?.cancel()
         testing = true
@@ -355,17 +304,6 @@ struct CustomProviderEditor: View {
                 guard !Task.isCancelled else { return }
                 dismiss()
             }
-        }
-    }
-
-    /// A provider saved without a model takes the one its test answered with, so Chat has one ticked.
-    private func adopt(_ model: String) {
-        guard var current = CustomProviders.provider(draft.id), current.model.isEmpty else { return }
-        current.model = model
-        CustomProviders.upsert(current)
-        if !ModelKeys.hasUsableKey {
-            ModelKeys.selectedProvider = .custom
-            ModelKeys.selectedModel = CustomProviders.choiceID(current.id, model)
         }
     }
 
