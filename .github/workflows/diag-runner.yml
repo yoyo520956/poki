@@ -1,0 +1,13 @@
+name: diag-runner
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          echo "ubuntu runner ok: $(uname -a)"
+          date -u
