@@ -1,4 +1,4 @@
-# diag: which macOS runner labels this account can get
+# diag: Xcode on macos-15
 name: iOS IPA
 on:
   workflow_dispatch:
@@ -6,15 +6,15 @@ permissions:
   contents: read
 jobs:
   probe:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-14, macos-15, macos-26, macos-latest, xcode-27]
-    runs-on: ${{ matrix.os }}
+    runs-on: macos-15
     timeout-minutes: 20
     steps:
       - name: Probe
         run: |
-          echo "runner ok: ${{ matrix.os }}"
+          echo "== default =="
           xcodebuild -version || true
+          echo "== installed =="
+          ls -d /Applications/Xcode*.app 2>/dev/null || true
+          echo "== sdk =="
           xcrun --sdk iphoneos --show-sdk-version || true
+          xcodebuild -showsdks 2>/dev/null | rg -i iphone || true
